@@ -97,4 +97,12 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Chốt phase `meta_sync`: static sync **ngay sau P1**, aggregator **trước P6**, overlay A ở **P6** (bỏ nhãn ĐỀ XUẤT trên ROADMAP).
 - **Chưa** thêm enum/schema / package code `meta_sync` (đúng phase). P1 data vẫn `fixture_mini`; P1 chờ CI xanh trước khi làm static sync.
 
+## 2026-12-16 – CI fix (format, NCC, execute barrier)
+
+- `ruff format` 13 file; gate báo cáo gồm `ruff format --check`.
+- NCC: `pytest.approx` + parametrize numpy/pure.
+- Safety: `test_readonly_execute_barrier` (replay + live-shaped SUGGEST_ONLY); ghi chú import-linter không tách session→action_controller.
+- Docs: TESTING_PLAN / GUIDE `pip install numpy`; `docs/AUDIT_P1_P5.md`.
+- mypy overrides `pynput`/`uvicorn`/`onnxruntime`: **giữ** (lazy import thật).
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

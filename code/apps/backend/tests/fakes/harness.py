@@ -71,13 +71,17 @@ def manager_for(
         tmp_path / "results",
         write_retries=ready.loaded.config.storage.write_retries,
     )
-    chosen = controller if controller is not None else make_controller(
-        ExecutionMode.EXECUTE,
-        executor=fake,
-        config=ready.loaded.config,
-        guard=ready.guard,
-        policy=ready.policy,
-        log=ready.logger,
+    chosen = (
+        controller
+        if controller is not None
+        else make_controller(
+            ExecutionMode.EXECUTE,
+            executor=fake,
+            config=ready.loaded.config,
+            guard=ready.guard,
+            policy=ready.policy,
+            log=ready.logger,
+        )
     )
     manager = SessionManager(
         config=ready.loaded.config,

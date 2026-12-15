@@ -35,9 +35,7 @@ def finalize_session(
             "match_ids": match_ids,
             "advised_matches": advised_matches,
             "stop_info": stop_info,
-            "error_info": None
-            if error is None
-            else ErrorInfo(code=error.code, message=str(error)),
+            "error_info": None if error is None else ErrorInfo(code=error.code, message=str(error)),
         }
     )
     try:

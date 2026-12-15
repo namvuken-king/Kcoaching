@@ -188,9 +188,7 @@ def test_startup_guards() -> None:
                 update={"profile": PolicyProfile.RIOT_APPROVED, "riot_approval_ref": "REF-TEST"}
             ),
             "advisor": live.advisor.model_copy(
-                update={
-                    "features": live.advisor.features.model_copy(update={"augment_hint": True})
-                }
+                update={"features": live.advisor.features.model_copy(update={"augment_hint": True})}
             ),
         }
     )

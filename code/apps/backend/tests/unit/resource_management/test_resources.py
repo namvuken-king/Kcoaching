@@ -222,9 +222,7 @@ def test_invalid_cells_bad_stages_and_interest_block_spends() -> None:
         update={
             "economy": mini_scenario().economy.model_copy(
                 update={
-                    "level_up_rules": (
-                        LevelUpRule(from_stage="nope", target_level=9, gold_min=0),
-                    ),
+                    "level_up_rules": (LevelUpRule(from_stage="nope", target_level=9, gold_min=0),),
                     "roll_rules": (
                         RollRule(
                             from_stage="later",
@@ -260,8 +258,10 @@ def test_invalid_cells_bad_stages_and_interest_block_spends() -> None:
 def test_zero_catalog_costs_roles_and_board_zones() -> None:
     from tests.decision_factory import mini_catalog
 
-    rules = mini_catalog().economy_rules().model_copy(
-        update={"xp_buy_cost": 0, "reroll_cost": 0, "bench_size": 1}
+    rules = (
+        mini_catalog()
+        .economy_rules()
+        .model_copy(update={"xp_buy_cost": 0, "reroll_cost": 0, "bench_size": 1})
     )
     catalog = _EconomyView(mini_catalog(), rules)
     open_shop = mini_scenario().model_copy(

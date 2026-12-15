@@ -108,9 +108,7 @@ def plan_resource(state: GameState, ctx: DecisionContext) -> list[Planned]:
     if sell_flag and bench_full and room_for(1) and not already_sold:
         victim = _sell_target(bench, targets, roles, priority)
         if victim is not None:
-            planned.append(
-                Planned(ActionType.SELL_CHAMPION, "BENCH_FULL", unit_id=victim.unit_id)
-            )
+            planned.append(Planned(ActionType.SELL_CHAMPION, "BENCH_FULL", unit_id=victim.unit_id))
     return planned
 
 
@@ -284,9 +282,7 @@ def _str_map(value: object) -> dict[str, str]:
     if not isinstance(value, dict):
         return {}
     return {
-        key: item
-        for key, item in value.items()
-        if isinstance(key, str) and isinstance(item, str)
+        key: item for key, item in value.items() if isinstance(key, str) and isinstance(item, str)
     }
 
 

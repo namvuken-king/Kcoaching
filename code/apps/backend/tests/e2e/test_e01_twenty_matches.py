@@ -72,9 +72,7 @@ def test_e01_twenty_matches(tmp_path: Path) -> None:
         if compare_stage_labels(match.final_stage, "3-5") >= 0:
             assert match.match_end_reason is MatchEndReason.SURRENDERED
         needed = sum(
-            1
-            for stage in _AUGMENT_ROUNDS
-            if compare_stage_labels(match.final_stage, stage) > 0
+            1 for stage in _AUGMENT_ROUNDS if compare_stage_labels(match.final_stage, stage) > 0
         )
         assert len(match.augments_chosen) >= needed
         acted = match.actions.get(ActionType.BUY_CHAMPION, 0) + match.actions.get(

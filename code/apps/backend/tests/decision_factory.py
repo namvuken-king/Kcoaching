@@ -97,9 +97,7 @@ def game(**overrides: object) -> GameState:
 
 
 def weak(*names: str) -> dict[str, FieldReading]:
-    return {
-        name: FieldReading(value=None, confidence=0.1, margin=0.0, weak=True) for name in names
-    }
+    return {name: FieldReading(value=None, confidence=0.1, margin=0.0, weak=True) for name in names}
 
 
 def context(

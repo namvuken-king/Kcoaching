@@ -137,9 +137,7 @@ def _split(crop: Any, cells: int) -> list[Any]:
     if cells <= 1 or width // cells < 1 or not hasattr(crop, "crop"):
         return [crop]
     cell_w = width // cells
-    return [
-        crop.crop((index * cell_w, 0, (index + 1) * cell_w, height)) for index in range(cells)
-    ]
+    return [crop.crop((index * cell_w, 0, (index + 1) * cell_w, height)) for index in range(cells)]
 
 
 def _candidates(group: str, layout: LayoutProfile, catalog: LocalCatalog) -> tuple[str, ...]:

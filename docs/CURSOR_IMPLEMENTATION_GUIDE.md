@@ -8,7 +8,7 @@ Tài liệu này dành cho **Cursor (AI coding agent)** và người điều ph�
 1. Đặt bộ tài liệu vào `docs/` của repo (hoặc đính kèm làm context).
 2. Làm **đúng một phase mỗi lần**, theo thứ tự P0 → P7. Không sang phase sau khi phase trước chưa đạt Definition of Done (§7).
 3. Mỗi phase: dán prompt tương ứng (§6) vào Cursor; Cursor đọc các tài liệu được liệt kê **trước khi viết code**.
-4. Sau mỗi phase: chạy checklist TESTING_PLAN §13 phần liên quan; cập nhật tài liệu nếu thực tế khác.
+4. Sau mỗi phase: chạy checklist TESTING_PLAN §13 phần liên quan; cập nhật tài liệu nếu thực tế khác. Local: `pip install -e ".[dev]"` rồi `pip install "numpy>=1.26"` (khớp CI); gate gồm `ruff check` **và** `ruff format --check`, mypy, lint-imports, pytest.
 5. Khi gặp điểm chưa xác nhận (OQ-xx): triển khai **qua config/scenario với mặc định đã ghi**, thêm `TODO(OQ-xx)`, **không tự quyết âm thầm** — báo trong phần "Báo cáo cuối" của phase.
 
 ## 2. Tài liệu cần đọc theo phase

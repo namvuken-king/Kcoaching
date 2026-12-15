@@ -90,9 +90,7 @@ def create_app(
     def health() -> dict[str, object]:
         status = manager.status()
         enabled = [
-            name
-            for name, value in config.advisor.features.model_dump().items()
-            if value is True
+            name for name, value in config.advisor.features.model_dump().items() if value is True
         ]
         return {
             "ok": True,

@@ -14,6 +14,19 @@ Kim tự tháp test: **unit (nhiều nhất) → integration → end-to-end → 
 
 ## 2. Quy ước
 - Cấu trúc: `tests/unit/<module>/`, `tests/integration/`, `tests/e2e/`, `tests/safety/`, `tests/benchmark/`, `tests/fixtures/` (frames mẫu nhỏ, catalog mini `fixture_mini`, scenario mẫu).
+
+### Chạy test local (khớp CI Linux)
+```bash
+cd code/apps/backend
+python -m pip install -e ".[dev]"
+python -m pip install "numpy>=1.26"   # cùng dependency chính / CI; bắt buộc để nhánh NCC numpy chạy
+python -m ruff check src tests ../../tools
+python -m ruff format --check src tests ../../tools
+python -m mypy
+lint-imports
+python -m pytest -m "unit or safety" --cov=tft_automation --cov-fail-under=80
+```
+Báo cáo gate phải gồm cả `ruff format --check` (không chỉ `ruff check`).
 - Test dùng config `test.yaml` (clock `accelerated` ×100, seed cố định); **không `sleep` thật** – dùng `FakeClock` khi có thể.
 - Test không được phụ thuộc mạng, không phụ thuộc game thật, không phụ thuộc thứ tự chạy.
 - Mọi bug sửa xong thêm một regression test mang ID bug.

@@ -50,8 +50,10 @@ def build_simulator_runtime(
     """
     loaded = boot.loaded
     adapter = source if source is not None else _simulator(boot, sleeper)
-    root = results_dir if results_dir is not None else _resolve(
-        loaded.code_root, loaded.config.reporting.results_dir
+    root = (
+        results_dir
+        if results_dir is not None
+        else _resolve(loaded.code_root, loaded.config.reporting.results_dir)
     )
     repository = ResultRepository(root, write_retries=loaded.config.storage.write_retries)
     features = boot.policy.enabled()

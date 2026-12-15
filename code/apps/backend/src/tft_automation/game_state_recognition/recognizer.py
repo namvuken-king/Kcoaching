@@ -216,9 +216,7 @@ def _warnings(
             )
         )
     if any(getattr(reading, "weak", False) for reading in readings.values()):
-        found.append(
-            RecognitionWarning(code=ErrorCode.RECOGNITION_LOW_CONFIDENCE.value, detail={})
-        )
+        found.append(RecognitionWarning(code=ErrorCode.RECOGNITION_LOW_CONFIDENCE.value, detail={}))
     return found
 
 

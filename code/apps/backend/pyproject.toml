@@ -135,6 +135,10 @@ forbidden_modules = [
     "tft_automation.game_config_tool",
 ]
 
+# session_manager + bootstrap must import action_controller (shared EXECUTE /
+# SUGGEST_ONLY). That edge cannot be forbidden without breaking the simulator.
+# Readonly safety is enforced by: (1) this contract — adapters never import
+# action_controller; (2) runtime tests in tests/safety/test_readonly_execute_barrier.py.
 [[tool.importlinter.contracts]]
 name = "Read-only adapters stay isolated"
 type = "forbidden"

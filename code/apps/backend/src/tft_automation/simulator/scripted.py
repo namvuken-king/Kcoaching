@@ -187,4 +187,3 @@ def _intent(state: GameState, seq: int, params: IntentParams, ttl: int) -> Actio
         reason_code="scripted_match",
         reason_text="",
     )
-

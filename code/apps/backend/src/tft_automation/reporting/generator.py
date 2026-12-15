@@ -114,7 +114,7 @@ def _html(record: SessionRecord, matches: tuple[MatchResult, ...]) -> str:
         )
     table = "".join(rows)
     return (
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>session</title></head><body>"
+        '<!DOCTYPE html><html><head><meta charset="utf-8"><title>session</title></head><body>'
         f"<h1>{escape(record.session_id)}</h1>"
         f"<p>policy_profile: {escape(record.policy_profile.value)}</p>"
         f"<p>session_end_reason: {escape(_reason(record))}</p>"

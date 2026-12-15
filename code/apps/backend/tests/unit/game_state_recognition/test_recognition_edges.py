@@ -100,4 +100,26 @@ def test_pixels_and_ncc_reject_empty_inputs(tmp_path: Path) -> None:
     right = Raster("L", (1, 1), 0)
     assert normalized_cross_correlation(left, right) == 0
     assert normalized_cross_correlation([[0, 0], [0, 0]], [[1, 1], [1, 1]]) == 0
-    assert normalized_cross_correlation([1, 2, 3], [1, 2, 3]) == 1
+
+
+@pytest.mark.parametrize("backend", ("numpy", "pure"))
+def test_ncc_identical_vectors_score_one(backend: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both numpy and pure-Python NCC paths must agree (float noise → approx).
+
+    CI Linux runs both. Local WDAC may skip the numpy case if the DLL is blocked.
+    """
+    import tft_automation.game_state_recognition.ncc as ncc_mod
+
+    if backend == "numpy":
+        try:
+            import numpy as np
+
+            np.asarray([1.0, 2.0, 3.0], dtype=np.float64)
+        except ImportError as exc:
+            pytest.skip(f"numpy C extension unavailable: {exc}")
+        monkeypatch.setattr(ncc_mod, "_NUMPY", np)
+    else:
+        monkeypatch.setattr(ncc_mod, "_NUMPY", None)
+
+    score = ncc_mod.normalized_cross_correlation([1, 2, 3], [1, 2, 3])
+    assert score == pytest.approx(1.0)

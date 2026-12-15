@@ -25,6 +25,7 @@ Bộ tài liệu đặc tả để giao cho **Cursor** triển khai dự án **T
 | 11 | [ROADMAP.md](ROADMAP.md) | Phase P0–P7, task theo module, milestone, acceptance |
 | + | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Câu hỏi còn mở (OQ-01…OQ-19 trừ phần đã đóng) + câu hỏi đã đóng ở v2 |
 | + | [QA_REPORT.md](QA_REPORT.md) | Kết quả kiểm tra nhất quán v2 |
+| + | [AUDIT_P1_P5.md](AUDIT_P1_P5.md) | Rà soát code P1–P5 vs docs / an toàn / stub (16/12/2026) |
 | + | [CHANGELOG_V2.md](CHANGELOG_V2.md) | Thay đổi v1 → v2 theo R-xx / RV-xx / quyết định 15/12/2026 |
 | + | [research/COACHINGTFT_TEARDOWN.md](research/COACHINGTFT_TEARDOWN.md) | Phân tích công khai CoachingTFT: kiến trúc, rủi ro chính sách, khuyến nghị R-01…R-17 |
 
