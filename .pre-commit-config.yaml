@@ -1,0 +1,10 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: ["--config", "code/apps/backend/pyproject.toml"]
+        files: ^code/(apps/backend|tools)/
+      - id: ruff-format
+        args: ["--config", "code/apps/backend/pyproject.toml"]
+        files: ^code/(apps/backend|tools)/

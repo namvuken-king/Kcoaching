@@ -1,0 +1,16 @@
+---
+description: TFT Automation safety and architecture rules (v2)
+alwaysApply: true
+---
+
+- Read docs/SAFETY_AND_AUTHORIZATION.md before any change that touches adapters/, action_controller/, safety_guard/, or bootstrap/.
+- Never add input injection or real-game control. Live Advisor is read-only.
+- Each file stays at or under 400 lines. One module is one package. Do not import upward across layers.
+- Do not hardcode configurable parameters. New keys go into the schema, base.yaml, and CONFIGURATION.md.
+- Decision modules (item_management, resource_management, augment_selection) import only shared, stay pure, and stay deterministic.
+- Always add tests. Do not skip safety tests.
+- Use the module, state, event, error, and config key names from docs. Renaming requires a docs change.
+- Default policy.profile is study_only and realtime flags stay off. Do not enable them outside validated config. Do not reuse CoachingTFT models, code, or meta data.
+- The only exceptions to "no hooks" are the official Overwolf SDK inside code/apps/overlay_overwolf, and game_config_tool which edits only WindowMode, stays isolated, and is imported by nobody else.
+- The backend emits message_key plus params. The UI renders i18n/vi.json. Overlay uses contextIsolation true and nodeIntegration false. No telemetry.
+- OQ-01 (Python core) and OQ-16 (feature groups A/B/C) are closed. Other open questions stay as TODO(OQ-xx) with the documented default.

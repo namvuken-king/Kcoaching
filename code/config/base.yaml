@@ -1,0 +1,255 @@
+# App config defaults. Environment files and TFTA__ variables override this file.
+# TODO(OQ-06): tft_set, client resolution, and language are samples until the set is confirmed.
+# TODO(OQ-08): numeric quality targets and the max-match ceiling are proposed defaults.
+# TODO(OQ-11): riot_policy_acknowledged stays false until the policy gate is recorded.
+# TODO(OQ-12): overlay.backend window is the default; overwolf stays off.
+# TODO(OQ-15): board_hint, carousel, and item_select default off.
+# TODO(OQ-17): clip_recorder defaults off.
+# TODO(OQ-18): window_locator defaults are the read-only locator sample.
+# TODO(OQ-19): game_config_tool defaults off and only allows WindowMode.
+
+environment: dev
+
+adapter:
+  type: simulator
+
+policy:
+  profile: study_only
+  riot_approval_ref: null
+  overwolf_approval_ref: null
+
+session:
+  max_matches_per_session: 20
+  seed_start: 1
+  seeds: null
+  inter_match_delay_ms: 500
+
+scenario:
+  path: scenarios/default.yaml
+  surrender_at_stage: "3-5"
+  strict_catalog_refs: true
+
+timeouts:
+  queue_seconds: 30
+  load_seconds: 60
+
+monitoring:
+  stale_state_seconds: 15
+  game_over_confirm_ticks: 2
+
+recovery:
+  max_attempts: 3
+  transient_retries: 3
+  backoff_ms: 200
+  max_total_seconds: 60
+
+action:
+  max_intents_per_tick: 3
+  min_interval_ms: 100
+  max_consecutive_rejections: 5
+  intent_ttl_ticks: 5
+  conflict_resolution: priority
+
+safety:
+  emergency_stop_hotkey: "ctrl+shift+f12"
+  stop_latency_budget_ms: 500
+  live_read_only: true
+  enforce_import_scan: true
+  input_denylist_file: config/input_injection_denylist.txt
+  riot_policy_acknowledged: false
+
+live:
+  max_matches_advised: null
+  state_source: vision
+  gep:
+    ingest_ws_path: /ws/ingest/gep
+    stale_seconds: 5
+
+capture:
+  backend: mss
+  target: window
+  dpi_aware: true
+  mode: region
+  window_title_pattern: "Teamfight Tactics|League of Legends"
+  queue_size: 4
+  resolution: "1920x1080"
+  language: "en_US"
+  reopen_backoff_ms: 3000
+  reopen_log_every: 20
+
+window_locator:
+  poll_ms: 1000
+  require_borderless: true
+
+recognition:
+  layout_profile: layouts/1920x1080_en_US.yaml
+  layout_normalized_size: "1920x1080"
+  ocr_engine: easyocr
+  templates_dir: data/templates
+  models_dir: data/models
+  min_field_confidence: 0.85
+  min_margin: 0.15
+  name_match_threshold: 0.80
+  confirm_frames: 2
+  confirm_frames_core: 2
+  max_low_conf_frames: 10
+  allow_derived_stage: true
+  no_valid_state_seconds: 10
+  scan:
+    core_cards_ms: 275
+    item_tray_ms: 500
+    confirm_ms: 100
+    relax_ms: 1000
+    use_frame_signature: true
+    thumbnail_cache: true
+  perf:
+    auto_low_profile: true
+    auto_low_median_ms: 300
+    auto_low_samples: 8
+    idle_release_seconds: 30
+  inference:
+    engine: onnxruntime
+    device: cpu
+    cpu_fallback: true
+    timeout_ms: 500
+    watchdog_ms: 2000
+    max_restarts: 3
+  anchor:
+    learn: true
+    store_dir: data/anchors
+
+replay:
+  dataset_dir: datasets/replay
+  speed: 1.0
+  require_labels: true
+
+simulator:
+  tick_rate_hz: 10
+  clock_mode: realtime
+  speed_multiplier: 1.0
+  bot_count: 7
+  queue_ticks: 20
+  load_ticks: 30
+  planning_seconds: 30
+  combat_seconds: 25
+  carousel_seconds: 20
+  augment_select_seconds: 30
+  augment_offer_count: 3
+  action_latency_ticks: 1
+  combat:
+    star_multiplier: [1.0, 1.8, 3.2]
+    item_bonus_per_item: 0.08
+    noise_pct: 0.10
+    base_damage_by_stage: {1: 2, 2: 3, 3: 5, 4: 7, 5: 9}
+  fault_injection:
+    enabled: false
+    profile: null
+
+advisor:
+  targets: [dashboard, overlay]
+  suggestion_ttl_ms: 4000
+  max_visible: 3
+  features:
+    static_reference: true
+    post_game_report: true
+    augment_hint: false
+    shop_marks: false
+    item_craft: false
+    board_hint: false
+    economy_hint: false
+    carousel: false
+    item_select: false
+    milestone_notice: false
+
+overlay:
+  enabled: false
+  backend: window
+  click_through: true
+  exclude_from_capture: true
+  anchor_scale: height_1080
+  hide_when_covering_selection: true
+  context_isolation: true
+  node_integration: false
+
+dashboard:
+  push_interval_ms: 200
+  min_event_level: INFO
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  allow_remote: false
+  allowed_origins: ["http://localhost:5173"]
+
+logging:
+  level: INFO
+  dir: logs
+  rotation_mb: 50
+  max_files: 20
+  main_log_cap_mb: 100
+  console: true
+  redact_keys: ["player_name", "summoner_name"]
+  max_sink_failures: 5
+  health_summary_seconds: 60
+  payload_sample_allow: ["tick", "phase", "stage", "gold", "level", "feature", "reason_code", "field", "confidence", "margin"]
+  max_payload_samples_per_match: 50
+  crash_log: true
+
+reporting:
+  formats: [json, md, html]
+  output_dir: reports
+  results_dir: results
+
+storage:
+  write_retries: 3
+
+privacy:
+  store_frames: false
+  mask_player_names: true
+  retention_days: 30
+  recordings_dir: datasets/recordings
+
+game_config_tool:
+  enabled: false
+  game_dir: null
+  config_file: game.cfg
+  allowed_keys: [WindowMode]
+  target_window_mode: borderless
+  process_names: ["League of Legends.exe", "LeagueClient.exe"]
+  backup_dir: data/game_cfg_backups
+  require_confirmation: true
+
+clip_recorder:
+  enabled: false
+  format: png_sequence
+  max_clip_minutes: 45
+  max_disk_mb: 2048
+
+quality:
+  coverage_overall: 0.80
+  coverage_core: 0.90
+  max_file_lines: 400
+  sim_tick_p95_ms: 50
+  decision_p95_ms: 20
+  live_latency_p95_ms: 500
+  live_cpu_core_pct: 15
+  soak_completion_rate: 0.99
+  worker_restart_seconds: 5
+  calibration_error_max: 0.02
+  no_guess_min: 0.95
+  accuracy:
+    stage_round: 0.99
+    gold_hp_level: 0.98
+    shop_champion: 0.95
+    augment_name: 0.95
+    board_position: 0.95
+    item: 0.90
+    max_weak_rate: 0.10
+
+data_catalog:
+  tft_set: null
+  source: local
+  cache_dir: data/catalog_cache
+  version: latest
+  alias_file: data/catalog_aliases.yaml
+  fail_on_unknown_key: false

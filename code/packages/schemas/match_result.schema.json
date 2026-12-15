@@ -1,0 +1,355 @@
+{
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "BUY_CHAMPION",
+        "SELL_CHAMPION",
+        "PLACE_UNIT",
+        "REROLL_SHOP",
+        "BUY_XP",
+        "EQUIP_ITEM",
+        "SELECT_AUGMENT",
+        "PICK_CAROUSEL",
+        "PICK_ITEM_CHOICE",
+        "SURRENDER",
+        "NOOP"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "MatchEndReason": {
+      "enum": [
+        "ELIMINATED",
+        "VICTORY",
+        "SURRENDERED",
+        "STOPPED",
+        "ERROR",
+        "CLIP_END"
+      ],
+      "title": "MatchEndReason",
+      "type": "string"
+    },
+    "MilestoneKind": {
+      "enum": [
+        "ROUND_RESULT",
+        "LEVEL_UP",
+        "AUGMENT_CHOSEN",
+        "SURRENDER",
+        "MATCH_END"
+      ],
+      "title": "MilestoneKind",
+      "type": "string"
+    },
+    "Mode": {
+      "enum": [
+        "simulator",
+        "replay",
+        "live_advisor"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "RecognitionStats": {
+      "additionalProperties": false,
+      "properties": {
+        "frames": {
+          "minimum": 0,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "low_conf_frames": {
+          "minimum": 0,
+          "title": "Low Conf Frames",
+          "type": "integer"
+        },
+        "weak_field_rate": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Weak Field Rate",
+          "type": "object"
+        },
+        "field_accuracy": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field Accuracy"
+        },
+        "latency_ms_p50": {
+          "minimum": 0,
+          "title": "Latency Ms P50",
+          "type": "number"
+        },
+        "latency_ms_p95": {
+          "minimum": 0,
+          "title": "Latency Ms P95",
+          "type": "number"
+        },
+        "perf_profile_switches": {
+          "minimum": 0,
+          "title": "Perf Profile Switches",
+          "type": "integer"
+        },
+        "inference_restarts": {
+          "minimum": 0,
+          "title": "Inference Restarts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "frames",
+        "low_conf_frames",
+        "latency_ms_p50",
+        "latency_ms_p95",
+        "perf_profile_switches",
+        "inference_restarts"
+      ],
+      "title": "RecognitionStats",
+      "type": "object"
+    },
+    "RoundMilestone": {
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/MilestoneKind"
+        },
+        "detail": {
+          "additionalProperties": true,
+          "title": "Detail",
+          "type": "object"
+        },
+        "tick": {
+          "minimum": 0,
+          "title": "Tick",
+          "type": "integer"
+        },
+        "ts": {
+          "minLength": 1,
+          "title": "Ts",
+          "type": "string"
+        },
+        "derived": {
+          "default": false,
+          "title": "Derived",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "kind",
+        "tick",
+        "ts"
+      ],
+      "title": "RoundMilestone",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "match_id": {
+      "minLength": 1,
+      "title": "Match Id",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "index": {
+      "minimum": 1,
+      "title": "Index",
+      "type": "integer"
+    },
+    "mode": {
+      "$ref": "#/$defs/Mode"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    },
+    "clip_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clip Id"
+    },
+    "started_at": {
+      "minLength": 1,
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "minLength": 1,
+      "title": "Ended At",
+      "type": "string"
+    },
+    "duration_s": {
+      "minimum": 0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "status": {
+      "pattern": "^(COMPLETE|INCOMPLETE)$",
+      "title": "Status",
+      "type": "string"
+    },
+    "match_end_reason": {
+      "$ref": "#/$defs/MatchEndReason"
+    },
+    "placement": {
+      "anyOf": [
+        {
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Placement"
+    },
+    "hp_final": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hp Final"
+    },
+    "final_stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final Stage"
+    },
+    "actions": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/ActionType"
+      },
+      "title": "Actions",
+      "type": "object"
+    },
+    "rejected_intents": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Rejected Intents",
+      "type": "integer"
+    },
+    "errors_count": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Errors Count",
+      "type": "integer"
+    },
+    "recoveries_count": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Recoveries Count",
+      "type": "integer"
+    },
+    "augments_chosen": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Augments Chosen",
+      "type": "array"
+    },
+    "gold_spent": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gold Spent"
+    },
+    "timeline": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RoundMilestone"
+      },
+      "title": "Timeline",
+      "type": "array"
+    },
+    "recognition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecognitionStats"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "match_id",
+    "session_id",
+    "index",
+    "mode",
+    "started_at",
+    "ended_at",
+    "duration_s",
+    "status",
+    "match_end_reason"
+  ],
+  "title": "MatchResult",
+  "type": "object"
+}

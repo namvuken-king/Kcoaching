@@ -1,0 +1,682 @@
+{
+  "$defs": {
+    "AugmentOffer": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "augment_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Augment Id"
+        },
+        "name_raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name Raw"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tier"
+        }
+      },
+      "required": [
+        "index"
+      ],
+      "title": "AugmentOffer",
+      "type": "object"
+    },
+    "BenchSlot": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "const": "bench",
+          "title": "Zone",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "zone",
+        "index"
+      ],
+      "title": "BenchSlot",
+      "type": "object"
+    },
+    "BoardPos": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "const": "board",
+          "title": "Zone",
+          "type": "string"
+        },
+        "row": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "title": "Row",
+          "type": "string"
+        },
+        "col": {
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "title": "Col",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "zone",
+        "row",
+        "col"
+      ],
+      "title": "BoardPos",
+      "type": "object"
+    },
+    "CarouselOption": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "champion_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Champion Id"
+        },
+        "item_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Item Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index"
+      ],
+      "title": "CarouselOption",
+      "type": "object"
+    },
+    "FieldReading": {
+      "additionalProperties": false,
+      "description": "Non-generic so JSON Schema can describe heterogeneous reading values.",
+      "properties": {
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "second_best": {
+          "default": null,
+          "title": "Second Best"
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Margin"
+        },
+        "weak": {
+          "title": "Weak",
+          "type": "boolean"
+        },
+        "derived": {
+          "default": false,
+          "title": "Derived",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReadingSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "confidence",
+        "weak"
+      ],
+      "title": "FieldReading",
+      "type": "object"
+    },
+    "ItemChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Id"
+        }
+      },
+      "required": [
+        "index"
+      ],
+      "title": "ItemChoice",
+      "type": "object"
+    },
+    "ItemInstance": {
+      "additionalProperties": false,
+      "properties": {
+        "item_instance_id": {
+          "minLength": 1,
+          "title": "Item Instance Id",
+          "type": "string"
+        },
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "holder_unit_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Holder Unit Id"
+        }
+      },
+      "required": [
+        "item_instance_id",
+        "item_id"
+      ],
+      "title": "ItemInstance",
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "simulator",
+        "replay",
+        "live_advisor"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "Phase": {
+      "enum": [
+        "LOBBY",
+        "LOADING",
+        "PLANNING",
+        "AUGMENT_SELECT",
+        "COMBAT",
+        "CAROUSEL",
+        "GAME_OVER",
+        "UNKNOWN"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "ReadingSource": {
+      "enum": [
+        "vision",
+        "gep",
+        "derived",
+        "simulator"
+      ],
+      "title": "ReadingSource",
+      "type": "string"
+    },
+    "ShopSlot": {
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "minimum": 0,
+          "title": "Slot",
+          "type": "integer"
+        },
+        "champion_id": {
+          "minLength": 1,
+          "title": "Champion Id",
+          "type": "string"
+        },
+        "cost": {
+          "minimum": 0,
+          "title": "Cost",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slot",
+        "champion_id",
+        "cost"
+      ],
+      "title": "ShopSlot",
+      "type": "object"
+    },
+    "StageView": {
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "minimum": 1,
+          "title": "Stage",
+          "type": "integer"
+        },
+        "round": {
+          "minimum": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "round",
+        "label"
+      ],
+      "title": "StageView",
+      "type": "object"
+    },
+    "UnitInstance": {
+      "additionalProperties": false,
+      "properties": {
+        "unit_id": {
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        },
+        "champion_id": {
+          "minLength": 1,
+          "title": "Champion Id",
+          "type": "string"
+        },
+        "star": {
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "title": "Star",
+          "type": "integer"
+        },
+        "position": {
+          "discriminator": {
+            "mapping": {
+              "bench": "#/$defs/BenchSlot",
+              "board": "#/$defs/BoardPos"
+            },
+            "propertyName": "zone"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BoardPos"
+            },
+            {
+              "$ref": "#/$defs/BenchSlot"
+            }
+          ],
+          "title": "Position"
+        },
+        "item_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Item Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "unit_id",
+        "champion_id",
+        "star",
+        "position"
+      ],
+      "title": "UnitInstance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Accepted top-level values. Weak evidence stays in ``readings`` (R-05).",
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "$ref": "#/$defs/Mode"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "match_id": {
+      "minLength": 1,
+      "title": "Match Id",
+      "type": "string"
+    },
+    "tick": {
+      "minimum": 0,
+      "title": "Tick",
+      "type": "integer"
+    },
+    "ts": {
+      "minLength": 1,
+      "title": "Ts",
+      "type": "string"
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StageView"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "phase": {
+      "$ref": "#/$defs/Phase"
+    },
+    "hp": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hp"
+    },
+    "gold": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gold"
+    },
+    "level": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Level"
+    },
+    "xp": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Xp"
+    },
+    "xp_to_next": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Xp To Next"
+    },
+    "streak": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Streak"
+    },
+    "players_alive": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Players Alive"
+    },
+    "board": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/UnitInstance"
+      },
+      "title": "Board",
+      "type": "array"
+    },
+    "bench": {
+      "default": [],
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/UnitInstance"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Bench",
+      "type": "array"
+    },
+    "shop": {
+      "default": [],
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ShopSlot"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Shop",
+      "type": "array"
+    },
+    "items": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ItemInstance"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "offered_augments": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AugmentOffer"
+      },
+      "title": "Offered Augments",
+      "type": "array"
+    },
+    "chosen_augments": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Chosen Augments",
+      "type": "array"
+    },
+    "carousel_options": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CarouselOption"
+      },
+      "title": "Carousel Options",
+      "type": "array"
+    },
+    "item_choices": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ItemChoice"
+      },
+      "title": "Item Choices",
+      "type": "array"
+    },
+    "spectating": {
+      "default": false,
+      "title": "Spectating",
+      "type": "boolean"
+    },
+    "started_mid_match": {
+      "default": false,
+      "title": "Started Mid Match",
+      "type": "boolean"
+    },
+    "readings": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldReading"
+      },
+      "title": "Readings",
+      "type": "object"
+    },
+    "derived_fields": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Derived Fields",
+      "type": "array"
+    },
+    "frame_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Ref"
+    },
+    "state_hash": {
+      "default": "",
+      "title": "State Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "session_id",
+    "match_id",
+    "tick",
+    "ts",
+    "phase"
+  ],
+  "title": "GameState",
+  "type": "object"
+}

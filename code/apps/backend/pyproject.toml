@@ -1,0 +1,235 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tft-automation"
+version = "0.1.0"
+description = "TFT Automation backend (phase P0)"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.6",
+    "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "import-linter>=2.1",
+    "mypy>=1.13",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+tft-automation = "tft_automation.cli.main:main"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["tft_automation"]
+plugins = ["pydantic.mypy"]
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["yaml"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: unit tests",
+    "integration: integration tests",
+    "e2e: end-to-end tests",
+    "safety: safety tests that block merge",
+    "benchmark: performance benchmarks",
+]
+addopts = [
+    "--strict-markers",
+    "--cov=tft_automation",
+    "--cov-report=term-missing",
+    "--cov-fail-under=80",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["tft_automation"]
+omit = [
+    "src/tft_automation/data_catalog/*",
+    "src/tft_automation/window_locator/*",
+    "src/tft_automation/game_config_tool/*",
+    "src/tft_automation/simulator/*",
+    "src/tft_automation/adapters/*",
+    "src/tft_automation/advisor_output/*",
+    "src/tft_automation/game_state_recognition/*",
+    "src/tft_automation/gameplay_scenario/*",
+    "src/tft_automation/item_management/*",
+    "src/tft_automation/resource_management/*",
+    "src/tft_automation/augment_selection/*",
+    "src/tft_automation/reporting/*",
+    "src/tft_automation/clip_recorder/*",
+    "src/tft_automation/action_controller/*",
+    "src/tft_automation/session_manager/*",
+    "src/tft_automation/api/*",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "\\.\\.\\.",
+]
+
+[tool.importlinter]
+root_package = "tft_automation"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture"
+type = "layers"
+layers = [
+    "tft_automation.cli",
+    "tft_automation.bootstrap",
+    "tft_automation.api",
+    "tft_automation.session_manager",
+    "tft_automation.action_controller",
+    "tft_automation.item_management | tft_automation.resource_management | tft_automation.augment_selection | tft_automation.gameplay_scenario | tft_automation.game_state_recognition | tft_automation.reporting | tft_automation.clip_recorder | tft_automation.advisor_output | tft_automation.simulator | tft_automation.adapters.replay | tft_automation.adapters.live_advisor | tft_automation.adapters.gep",
+    "tft_automation.safety_guard | tft_automation.data_catalog | tft_automation.window_locator | tft_automation.game_config_tool",
+    "tft_automation.app_logging",
+    "tft_automation.config",
+    "tft_automation.shared",
+]
+
+[[tool.importlinter.contracts]]
+name = "Action controller does not import adapters"
+type = "forbidden"
+source_modules = ["tft_automation.action_controller"]
+forbidden_modules = [
+    "tft_automation.simulator",
+    "tft_automation.adapters",
+    "tft_automation.adapters.replay",
+    "tft_automation.adapters.live_advisor",
+    "tft_automation.adapters.gep",
+    "tft_automation.data_catalog",
+    "tft_automation.window_locator",
+    "tft_automation.game_config_tool",
+]
+
+[[tool.importlinter.contracts]]
+name = "Read-only adapters stay isolated"
+type = "forbidden"
+source_modules = [
+    "tft_automation.adapters.replay",
+    "tft_automation.adapters.live_advisor",
+    "tft_automation.adapters.gep",
+]
+forbidden_modules = [
+    "tft_automation.simulator",
+    "tft_automation.action_controller",
+    "tft_automation.session_manager",
+    "tft_automation.safety_guard",
+    "tft_automation.window_locator",
+    "tft_automation.game_config_tool",
+]
+
+[[tool.importlinter.contracts]]
+name = "Decision modules stay pure"
+type = "forbidden"
+source_modules = [
+    "tft_automation.item_management",
+    "tft_automation.resource_management",
+    "tft_automation.augment_selection",
+]
+forbidden_modules = [
+    "tft_automation.config",
+    "tft_automation.app_logging",
+    "tft_automation.safety_guard",
+    "tft_automation.data_catalog",
+    "tft_automation.window_locator",
+    "tft_automation.game_config_tool",
+]
+
+[[tool.importlinter.contracts]]
+name = "Recognition does not import window_locator"
+type = "forbidden"
+source_modules = ["tft_automation.game_state_recognition"]
+forbidden_modules = [
+    "tft_automation.window_locator",
+    "tft_automation.simulator",
+    "tft_automation.adapters",
+    "tft_automation.adapters.replay",
+    "tft_automation.adapters.live_advisor",
+    "tft_automation.adapters.gep",
+]
+
+[[tool.importlinter.contracts]]
+name = "Session manager does not import plugged-in packages"
+type = "forbidden"
+source_modules = ["tft_automation.session_manager"]
+forbidden_modules = [
+    "tft_automation.simulator",
+    "tft_automation.adapters",
+    "tft_automation.adapters.replay",
+    "tft_automation.adapters.live_advisor",
+    "tft_automation.adapters.gep",
+    "tft_automation.window_locator",
+    "tft_automation.game_config_tool",
+    "tft_automation.clip_recorder",
+    "tft_automation.advisor_output",
+]
+
+[[tool.importlinter.contracts]]
+name = "game_config_tool is not imported"
+type = "forbidden"
+source_modules = [
+    "tft_automation.cli",
+    "tft_automation.bootstrap",
+    "tft_automation.api",
+    "tft_automation.session_manager",
+    "tft_automation.action_controller",
+    "tft_automation.simulator",
+    "tft_automation.adapters",
+    "tft_automation.adapters.replay",
+    "tft_automation.adapters.live_advisor",
+    "tft_automation.adapters.gep",
+    "tft_automation.advisor_output",
+    "tft_automation.game_state_recognition",
+    "tft_automation.gameplay_scenario",
+    "tft_automation.item_management",
+    "tft_automation.resource_management",
+    "tft_automation.augment_selection",
+    "tft_automation.reporting",
+    "tft_automation.clip_recorder",
+    "tft_automation.safety_guard",
+    "tft_automation.data_catalog",
+    "tft_automation.window_locator",
+    "tft_automation.app_logging",
+    "tft_automation.config",
+    "tft_automation.shared",
+]
+forbidden_modules = ["tft_automation.game_config_tool"]
+
+[[tool.importlinter.contracts]]
+name = "Window locator does not spawn processes"
+type = "forbidden"
+source_modules = ["tft_automation.window_locator"]
+forbidden_modules = ["subprocess"]

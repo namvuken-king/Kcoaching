@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "ActionEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "gold_delta": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gold Delta"
+        },
+        "state_hash_after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "State Hash After"
+        }
+      },
+      "title": "ActionEffect",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "CFG_INVALID",
+        "SAFETY_VIOLATION",
+        "SCENARIO_INVALID",
+        "CATALOG_MISSING",
+        "DATASET_NOT_FOUND",
+        "CLIP_UNREADABLE",
+        "ADAPTER_TIMEOUT",
+        "ADAPTER_UNAVAILABLE",
+        "FRAME_CAPTURE_FAILED",
+        "RECOGNITION_LOW_CONFIDENCE",
+        "STATE_INCONSISTENT",
+        "STATE_STALE",
+        "ILLEGAL_TRANSITION",
+        "QUEUE_TIMEOUT",
+        "MATCH_LOAD_TIMEOUT",
+        "INTENT_REJECTED_STALE",
+        "INTENT_REJECTED_PRECONDITION",
+        "INTENT_REJECTED_RATE_LIMIT",
+        "RECOVERY_EXHAUSTED",
+        "STORAGE_WRITE_FAILED",
+        "SIM_INVARIANT_BROKEN",
+        "STOP_REQUESTED",
+        "MODEL_CONTRACT_MISMATCH",
+        "INFERENCE_TIMEOUT",
+        "INFERENCE_WORKER_CRASHED",
+        "NO_VALID_STATE"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "intent_id": {
+      "minLength": 1,
+      "title": "Intent Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "EXECUTED",
+        "SUGGESTED",
+        "REJECTED",
+        "FAILED",
+        "CANCELLED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "executed_tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Executed Tick"
+    },
+    "effect": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ActionEffect"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "intent_id",
+    "status"
+  ],
+  "title": "ActionResult",
+  "type": "object"
+}

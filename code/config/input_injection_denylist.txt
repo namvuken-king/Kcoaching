@@ -1,0 +1,38 @@
+# Input-injection and process-tamper denylist (SAFETY §5).
+# One pattern per line. Matching an import or name anywhere in the repo is a violation.
+# The only exception is api/hotkey_listener.py, which may listen for the STOP hotkey.
+pyautogui
+pydirectinput
+pynput
+keyboard
+mouse
+pywinauto
+uiautomation
+autopy
+pyautoit
+autoit
+pyHook
+Xlib.ext.xtest
+Quartz
+CGEventPost
+SendInput
+mouse_event
+keybd_event
+PostMessage
+SendMessage
+SetCursorPos
+SetWindowsHookEx
+OpenProcess
+ReadProcessMemory
+WriteProcessMemory
+VirtualAllocEx
+CreateRemoteThread
+pymem
+frida
+ptrace
+pyinjector
+scapy
+pydivert
+mitmproxy
+pyshark
+netfilterqueue

@@ -1,0 +1,72 @@
+{
+  "$defs": {
+    "ReadingSource": {
+      "enum": [
+        "vision",
+        "gep",
+        "derived",
+        "simulator"
+      ],
+      "title": "ReadingSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Non-generic so JSON Schema can describe heterogeneous reading values.",
+  "properties": {
+    "value": {
+      "default": null,
+      "title": "Value"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "second_best": {
+      "default": null,
+      "title": "Second Best"
+    },
+    "margin": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Margin"
+    },
+    "weak": {
+      "title": "Weak",
+      "type": "boolean"
+    },
+    "derived": {
+      "default": false,
+      "title": "Derived",
+      "type": "boolean"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReadingSource"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "confidence",
+    "weak"
+  ],
+  "title": "FieldReading",
+  "type": "object"
+}

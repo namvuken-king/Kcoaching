@@ -1,0 +1,327 @@
+{
+  "$defs": {
+    "AdvisorFeature": {
+      "enum": [
+        "static_reference",
+        "post_game_report",
+        "augment_hint",
+        "shop_marks",
+        "item_craft",
+        "board_hint",
+        "economy_hint",
+        "carousel",
+        "item_select",
+        "milestone_notice"
+      ],
+      "title": "AdvisorFeature",
+      "type": "string"
+    },
+    "EnvironmentName": {
+      "enum": [
+        "dev",
+        "test",
+        "sim",
+        "live-advisor"
+      ],
+      "title": "EnvironmentName",
+      "type": "string"
+    },
+    "ErrorCode": {
+      "enum": [
+        "CFG_INVALID",
+        "SAFETY_VIOLATION",
+        "SCENARIO_INVALID",
+        "CATALOG_MISSING",
+        "DATASET_NOT_FOUND",
+        "CLIP_UNREADABLE",
+        "ADAPTER_TIMEOUT",
+        "ADAPTER_UNAVAILABLE",
+        "FRAME_CAPTURE_FAILED",
+        "RECOGNITION_LOW_CONFIDENCE",
+        "STATE_INCONSISTENT",
+        "STATE_STALE",
+        "ILLEGAL_TRANSITION",
+        "QUEUE_TIMEOUT",
+        "MATCH_LOAD_TIMEOUT",
+        "INTENT_REJECTED_STALE",
+        "INTENT_REJECTED_PRECONDITION",
+        "INTENT_REJECTED_RATE_LIMIT",
+        "RECOVERY_EXHAUSTED",
+        "STORAGE_WRITE_FAILED",
+        "SIM_INVARIANT_BROKEN",
+        "STOP_REQUESTED",
+        "MODEL_CONTRACT_MISMATCH",
+        "INFERENCE_TIMEOUT",
+        "INFERENCE_WORKER_CRASHED",
+        "NO_VALID_STATE"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "simulator",
+        "replay",
+        "live_advisor"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "PolicyProfile": {
+      "enum": [
+        "study_only",
+        "personal_local",
+        "riot_approved"
+      ],
+      "title": "PolicyProfile",
+      "type": "string"
+    },
+    "SessionEndReason": {
+      "enum": [
+        "COMPLETED",
+        "LIMIT_REACHED",
+        "ADVISE_LIMIT",
+        "STOPPED",
+        "ERROR"
+      ],
+      "title": "SessionEndReason",
+      "type": "string"
+    },
+    "SessionState": {
+      "enum": [
+        "IDLE",
+        "INITIALIZING",
+        "QUEUEING",
+        "LOADING",
+        "IN_GAME",
+        "PLANNING",
+        "AUGMENT_SELECT",
+        "COMBAT",
+        "CAROUSEL",
+        "GAME_OVER",
+        "RECORDING",
+        "RECOVERING",
+        "SESSION_END",
+        "ERROR",
+        "STOPPED"
+      ],
+      "title": "SessionState",
+      "type": "string"
+    },
+    "StopInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "at": {
+          "minLength": 1,
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "reason",
+        "at"
+      ],
+      "title": "StopInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Live keeps ``max_matches`` null (RV-04). ``advise_limit`` is the only live cap.\n\nWhen match N of ``live.max_matches_advised`` is recorded, the session ends at once\nwith ``session_end_reason=ADVISE_LIMIT``. That behavior is stored here; the session\nmanager applies it in a later phase.",
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/EnvironmentName"
+    },
+    "adapter_type": {
+      "$ref": "#/$defs/Mode"
+    },
+    "policy_profile": {
+      "$ref": "#/$defs/PolicyProfile"
+    },
+    "enabled_features": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AdvisorFeature"
+      },
+      "title": "Enabled Features",
+      "type": "array"
+    },
+    "config_hash": {
+      "minLength": 1,
+      "title": "Config Hash",
+      "type": "string"
+    },
+    "scenario_id": {
+      "minLength": 1,
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "tft_set": {
+      "minLength": 1,
+      "title": "Tft Set",
+      "type": "string"
+    },
+    "max_matches": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Matches"
+    },
+    "advise_limit": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Advise Limit"
+    },
+    "advised_matches": {
+      "minimum": 0,
+      "title": "Advised Matches",
+      "type": "integer"
+    },
+    "surrender_at_stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Surrender At Stage"
+    },
+    "started_at": {
+      "minLength": 1,
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "state": {
+      "$ref": "#/$defs/SessionState"
+    },
+    "session_end_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionEndReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "matches_done": {
+      "minimum": 0,
+      "title": "Matches Done",
+      "type": "integer"
+    },
+    "match_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Match Ids",
+      "type": "array"
+    },
+    "stop_info": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StopInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "error_info": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "session_id",
+    "environment",
+    "adapter_type",
+    "policy_profile",
+    "config_hash",
+    "scenario_id",
+    "tft_set",
+    "advised_matches",
+    "started_at",
+    "state",
+    "matches_done"
+  ],
+  "title": "SessionRecord",
+  "type": "object"
+}

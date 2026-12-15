@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: code/apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend
+        run: python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: python -m ruff check src tests ../../tools && python -m ruff format --check src tests ../../tools
+      - name: Mypy
+        run: python -m mypy
+      # Required gate: import-linter must pass or the job fails (no continue-on-error).
+      - name: Import contracts (lint-imports)
+        run: lint-imports
+      - name: Unit and safety tests
+        run: python -m pytest -m "unit or safety" --cov=tft_automation --cov-fail-under=80

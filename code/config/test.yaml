@@ -1,0 +1,11 @@
+environment: test
+logging: {level: DEBUG, console: false, dir: .tmp/test-logs}
+session: {max_matches_per_session: 3, seed_start: 1000}
+safety: {emergency_stop_hotkey: null, stop_latency_budget_ms: 500}
+simulator:
+  clock_mode: accelerated
+  speed_multiplier: 100
+  fault_injection: {enabled: true}
+data_catalog: {source: local, tft_set: "fixture_mini"}
+policy: {profile: study_only}
+reporting: {output_dir: .tmp/test-reports, results_dir: .tmp/test-results}

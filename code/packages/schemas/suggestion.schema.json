@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "AdvisorFeature": {
+      "enum": [
+        "static_reference",
+        "post_game_report",
+        "augment_hint",
+        "shop_marks",
+        "item_craft",
+        "board_hint",
+        "economy_hint",
+        "carousel",
+        "item_select",
+        "milestone_notice"
+      ],
+      "title": "AdvisorFeature",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Display text is message_key plus params. The UI renders vi.json (RV-08).",
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "suggestion_id": {
+      "minLength": 1,
+      "title": "Suggestion Id",
+      "type": "string"
+    },
+    "intent_id": {
+      "minLength": 1,
+      "title": "Intent Id",
+      "type": "string"
+    },
+    "feature": {
+      "$ref": "#/$defs/AdvisorFeature"
+    },
+    "kind": {
+      "enum": [
+        "ACTION",
+        "NOTICE",
+        "WARNING"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "message_key": {
+      "minLength": 1,
+      "title": "Message Key",
+      "type": "string"
+    },
+    "params": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "title": "Params",
+      "type": "object"
+    },
+    "target": {
+      "items": {
+        "enum": [
+          "dashboard",
+          "overlay",
+          "log"
+        ],
+        "type": "string"
+      },
+      "title": "Target",
+      "type": "array"
+    },
+    "ttl_ms": {
+      "minimum": 0,
+      "title": "Ttl Ms",
+      "type": "integer"
+    },
+    "based_on_state_hash": {
+      "minLength": 1,
+      "title": "Based On State Hash",
+      "type": "string"
+    },
+    "weak_inputs": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Weak Inputs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "suggestion_id",
+    "intent_id",
+    "feature",
+    "kind",
+    "message_key",
+    "target",
+    "ttl_ms",
+    "based_on_state_hash"
+  ],
+  "title": "Suggestion",
+  "type": "object"
+}

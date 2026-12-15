@@ -1,0 +1,1693 @@
+{
+  "$defs": {
+    "AccuracyConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "stage_round": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Stage Round",
+          "type": "number"
+        },
+        "gold_hp_level": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Gold Hp Level",
+          "type": "number"
+        },
+        "shop_champion": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Shop Champion",
+          "type": "number"
+        },
+        "augment_name": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Augment Name",
+          "type": "number"
+        },
+        "board_position": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Board Position",
+          "type": "number"
+        },
+        "item": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Item",
+          "type": "number"
+        },
+        "max_weak_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Weak Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "stage_round",
+        "gold_hp_level",
+        "shop_champion",
+        "augment_name",
+        "board_position",
+        "item",
+        "max_weak_rate"
+      ],
+      "title": "AccuracyConfig",
+      "type": "object"
+    },
+    "ActionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_intents_per_tick": {
+          "minimum": 1,
+          "title": "Max Intents Per Tick",
+          "type": "integer"
+        },
+        "min_interval_ms": {
+          "minimum": 0,
+          "title": "Min Interval Ms",
+          "type": "integer"
+        },
+        "max_consecutive_rejections": {
+          "minimum": 1,
+          "title": "Max Consecutive Rejections",
+          "type": "integer"
+        },
+        "intent_ttl_ticks": {
+          "minimum": 1,
+          "title": "Intent Ttl Ticks",
+          "type": "integer"
+        },
+        "conflict_resolution": {
+          "enum": [
+            "priority",
+            "first_wins"
+          ],
+          "title": "Conflict Resolution",
+          "type": "string"
+        }
+      },
+      "required": [
+        "max_intents_per_tick",
+        "min_interval_ms",
+        "max_consecutive_rejections",
+        "intent_ttl_ticks",
+        "conflict_resolution"
+      ],
+      "title": "ActionConfig",
+      "type": "object"
+    },
+    "AdapterConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/Mode"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "AdapterConfig",
+      "type": "object"
+    },
+    "AdvisorConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "targets": {
+          "items": {
+            "enum": [
+              "log",
+              "dashboard",
+              "overlay"
+            ],
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "suggestion_ttl_ms": {
+          "minimum": 500,
+          "title": "Suggestion Ttl Ms",
+          "type": "integer"
+        },
+        "max_visible": {
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Max Visible",
+          "type": "integer"
+        },
+        "features": {
+          "$ref": "#/$defs/AdvisorFeatures"
+        }
+      },
+      "required": [
+        "targets",
+        "suggestion_ttl_ms",
+        "max_visible",
+        "features"
+      ],
+      "title": "AdvisorConfig",
+      "type": "object"
+    },
+    "AdvisorFeatures": {
+      "additionalProperties": false,
+      "properties": {
+        "static_reference": {
+          "title": "Static Reference",
+          "type": "boolean"
+        },
+        "post_game_report": {
+          "title": "Post Game Report",
+          "type": "boolean"
+        },
+        "augment_hint": {
+          "title": "Augment Hint",
+          "type": "boolean"
+        },
+        "shop_marks": {
+          "title": "Shop Marks",
+          "type": "boolean"
+        },
+        "item_craft": {
+          "title": "Item Craft",
+          "type": "boolean"
+        },
+        "board_hint": {
+          "title": "Board Hint",
+          "type": "boolean"
+        },
+        "economy_hint": {
+          "title": "Economy Hint",
+          "type": "boolean"
+        },
+        "carousel": {
+          "title": "Carousel",
+          "type": "boolean"
+        },
+        "item_select": {
+          "title": "Item Select",
+          "type": "boolean"
+        },
+        "milestone_notice": {
+          "title": "Milestone Notice",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "static_reference",
+        "post_game_report",
+        "augment_hint",
+        "shop_marks",
+        "item_craft",
+        "board_hint",
+        "economy_hint",
+        "carousel",
+        "item_select",
+        "milestone_notice"
+      ],
+      "title": "AdvisorFeatures",
+      "type": "object"
+    },
+    "AnchorConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "learn": {
+          "title": "Learn",
+          "type": "boolean"
+        },
+        "store_dir": {
+          "minLength": 1,
+          "title": "Store Dir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "learn",
+        "store_dir"
+      ],
+      "title": "AnchorConfig",
+      "type": "object"
+    },
+    "ApiConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "allow_remote": {
+          "title": "Allow Remote",
+          "type": "boolean"
+        },
+        "allowed_origins": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Origins",
+          "type": "array"
+        }
+      },
+      "required": [
+        "host",
+        "port",
+        "allow_remote",
+        "allowed_origins"
+      ],
+      "title": "ApiConfig",
+      "type": "object"
+    },
+    "CaptureConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "const": "mss",
+          "title": "Backend",
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "window",
+            "monitor"
+          ],
+          "title": "Target",
+          "type": "string"
+        },
+        "dpi_aware": {
+          "title": "Dpi Aware",
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "region",
+            "full_frame"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "window_title_pattern": {
+          "minLength": 1,
+          "title": "Window Title Pattern",
+          "type": "string"
+        },
+        "queue_size": {
+          "minimum": 1,
+          "title": "Queue Size",
+          "type": "integer"
+        },
+        "resolution": {
+          "title": "Resolution",
+          "type": "string"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "reopen_backoff_ms": {
+          "minimum": 0,
+          "title": "Reopen Backoff Ms",
+          "type": "integer"
+        },
+        "reopen_log_every": {
+          "minimum": 1,
+          "title": "Reopen Log Every",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "backend",
+        "target",
+        "dpi_aware",
+        "mode",
+        "window_title_pattern",
+        "queue_size",
+        "resolution",
+        "language",
+        "reopen_backoff_ms",
+        "reopen_log_every"
+      ],
+      "title": "CaptureConfig",
+      "type": "object"
+    },
+    "ClipRecorderConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "format": {
+          "enum": [
+            "png_sequence",
+            "mp4"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "max_clip_minutes": {
+          "exclusiveMinimum": 0,
+          "title": "Max Clip Minutes",
+          "type": "integer"
+        },
+        "max_disk_mb": {
+          "exclusiveMinimum": 0,
+          "title": "Max Disk Mb",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "format",
+        "max_clip_minutes",
+        "max_disk_mb"
+      ],
+      "title": "ClipRecorderConfig",
+      "type": "object"
+    },
+    "CombatConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "star_multiplier": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Star Multiplier",
+          "type": "array"
+        },
+        "item_bonus_per_item": {
+          "exclusiveMinimum": 0,
+          "title": "Item Bonus Per Item",
+          "type": "number"
+        },
+        "noise_pct": {
+          "exclusiveMinimum": 0,
+          "title": "Noise Pct",
+          "type": "number"
+        },
+        "base_damage_by_stage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Base Damage By Stage",
+          "type": "object"
+        }
+      },
+      "required": [
+        "star_multiplier",
+        "item_bonus_per_item",
+        "noise_pct",
+        "base_damage_by_stage"
+      ],
+      "title": "CombatConfig",
+      "type": "object"
+    },
+    "DashboardConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "push_interval_ms": {
+          "minimum": 50,
+          "title": "Push Interval Ms",
+          "type": "integer"
+        },
+        "min_event_level": {
+          "$ref": "#/$defs/Level"
+        }
+      },
+      "required": [
+        "push_interval_ms",
+        "min_event_level"
+      ],
+      "title": "DashboardConfig",
+      "type": "object"
+    },
+    "DataCatalogConfig": {
+      "additionalProperties": false,
+      "description": "TODO(OQ-06): tft_set is required outside the test environment (V-14).",
+      "properties": {
+        "tft_set": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tft Set"
+        },
+        "source": {
+          "enum": [
+            "local",
+            "community_dragon",
+            "data_dragon"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "cache_dir": {
+          "minLength": 1,
+          "title": "Cache Dir",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "alias_file": {
+          "minLength": 1,
+          "title": "Alias File",
+          "type": "string"
+        },
+        "fail_on_unknown_key": {
+          "title": "Fail On Unknown Key",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tft_set",
+        "source",
+        "cache_dir",
+        "version",
+        "alias_file",
+        "fail_on_unknown_key"
+      ],
+      "title": "DataCatalogConfig",
+      "type": "object"
+    },
+    "EnvironmentName": {
+      "enum": [
+        "dev",
+        "test",
+        "sim",
+        "live-advisor"
+      ],
+      "title": "EnvironmentName",
+      "type": "string"
+    },
+    "FaultInjectionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile"
+        }
+      },
+      "required": [
+        "enabled",
+        "profile"
+      ],
+      "title": "FaultInjectionConfig",
+      "type": "object"
+    },
+    "GameConfigToolConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "game_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Dir"
+        },
+        "config_file": {
+          "minLength": 1,
+          "title": "Config File",
+          "type": "string"
+        },
+        "allowed_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Keys",
+          "type": "array"
+        },
+        "target_window_mode": {
+          "const": "borderless",
+          "title": "Target Window Mode",
+          "type": "string"
+        },
+        "process_names": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Process Names",
+          "type": "array"
+        },
+        "backup_dir": {
+          "minLength": 1,
+          "title": "Backup Dir",
+          "type": "string"
+        },
+        "require_confirmation": {
+          "title": "Require Confirmation",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "game_dir",
+        "config_file",
+        "allowed_keys",
+        "target_window_mode",
+        "process_names",
+        "backup_dir",
+        "require_confirmation"
+      ],
+      "title": "GameConfigToolConfig",
+      "type": "object"
+    },
+    "GepConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "ingest_ws_path": {
+          "minLength": 1,
+          "title": "Ingest Ws Path",
+          "type": "string"
+        },
+        "stale_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Stale Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ingest_ws_path",
+        "stale_seconds"
+      ],
+      "title": "GepConfig",
+      "type": "object"
+    },
+    "InferenceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "const": "onnxruntime",
+          "title": "Engine",
+          "type": "string"
+        },
+        "device": {
+          "enum": [
+            "cpu",
+            "gpu"
+          ],
+          "title": "Device",
+          "type": "string"
+        },
+        "cpu_fallback": {
+          "title": "Cpu Fallback",
+          "type": "boolean"
+        },
+        "timeout_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "watchdog_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Watchdog Ms",
+          "type": "integer"
+        },
+        "max_restarts": {
+          "minimum": 0,
+          "title": "Max Restarts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "engine",
+        "device",
+        "cpu_fallback",
+        "timeout_ms",
+        "watchdog_ms",
+        "max_restarts"
+      ],
+      "title": "InferenceConfig",
+      "type": "object"
+    },
+    "Level": {
+      "enum": [
+        "DEBUG",
+        "INFO",
+        "WARN",
+        "ERROR"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "LiveConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_matches_advised": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Matches Advised"
+        },
+        "state_source": {
+          "enum": [
+            "vision",
+            "gep",
+            "hybrid"
+          ],
+          "title": "State Source",
+          "type": "string"
+        },
+        "gep": {
+          "$ref": "#/$defs/GepConfig"
+        }
+      },
+      "required": [
+        "max_matches_advised",
+        "state_source",
+        "gep"
+      ],
+      "title": "LiveConfig",
+      "type": "object"
+    },
+    "LoggingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/Level"
+        },
+        "dir": {
+          "minLength": 1,
+          "title": "Dir",
+          "type": "string"
+        },
+        "rotation_mb": {
+          "minimum": 1,
+          "title": "Rotation Mb",
+          "type": "integer"
+        },
+        "max_files": {
+          "minimum": 1,
+          "title": "Max Files",
+          "type": "integer"
+        },
+        "main_log_cap_mb": {
+          "minimum": 1,
+          "title": "Main Log Cap Mb",
+          "type": "integer"
+        },
+        "console": {
+          "title": "Console",
+          "type": "boolean"
+        },
+        "redact_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Redact Keys",
+          "type": "array"
+        },
+        "max_sink_failures": {
+          "minimum": 1,
+          "title": "Max Sink Failures",
+          "type": "integer"
+        },
+        "health_summary_seconds": {
+          "minimum": 5,
+          "title": "Health Summary Seconds",
+          "type": "integer"
+        },
+        "payload_sample_allow": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Payload Sample Allow",
+          "type": "array"
+        },
+        "max_payload_samples_per_match": {
+          "minimum": 0,
+          "title": "Max Payload Samples Per Match",
+          "type": "integer"
+        },
+        "crash_log": {
+          "title": "Crash Log",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level",
+        "dir",
+        "rotation_mb",
+        "max_files",
+        "main_log_cap_mb",
+        "console",
+        "redact_keys",
+        "max_sink_failures",
+        "health_summary_seconds",
+        "payload_sample_allow",
+        "max_payload_samples_per_match",
+        "crash_log"
+      ],
+      "title": "LoggingConfig",
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "simulator",
+        "replay",
+        "live_advisor"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "MonitoringConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "stale_state_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Stale State Seconds",
+          "type": "integer"
+        },
+        "game_over_confirm_ticks": {
+          "minimum": 1,
+          "title": "Game Over Confirm Ticks",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stale_state_seconds",
+        "game_over_confirm_ticks"
+      ],
+      "title": "MonitoringConfig",
+      "type": "object"
+    },
+    "OverlayConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "backend": {
+          "enum": [
+            "window",
+            "overwolf"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "click_through": {
+          "title": "Click Through",
+          "type": "boolean"
+        },
+        "exclude_from_capture": {
+          "title": "Exclude From Capture",
+          "type": "boolean"
+        },
+        "anchor_scale": {
+          "const": "height_1080",
+          "title": "Anchor Scale",
+          "type": "string"
+        },
+        "hide_when_covering_selection": {
+          "title": "Hide When Covering Selection",
+          "type": "boolean"
+        },
+        "context_isolation": {
+          "title": "Context Isolation",
+          "type": "boolean"
+        },
+        "node_integration": {
+          "title": "Node Integration",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "backend",
+        "click_through",
+        "exclude_from_capture",
+        "anchor_scale",
+        "hide_when_covering_selection",
+        "context_isolation",
+        "node_integration"
+      ],
+      "title": "OverlayConfig",
+      "type": "object"
+    },
+    "PerfConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "auto_low_profile": {
+          "title": "Auto Low Profile",
+          "type": "boolean"
+        },
+        "auto_low_median_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Auto Low Median Ms",
+          "type": "integer"
+        },
+        "auto_low_samples": {
+          "minimum": 1,
+          "title": "Auto Low Samples",
+          "type": "integer"
+        },
+        "idle_release_seconds": {
+          "minimum": 0,
+          "title": "Idle Release Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "auto_low_profile",
+        "auto_low_median_ms",
+        "auto_low_samples",
+        "idle_release_seconds"
+      ],
+      "title": "PerfConfig",
+      "type": "object"
+    },
+    "PolicyConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/PolicyProfile"
+        },
+        "riot_approval_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Riot Approval Ref"
+        },
+        "overwolf_approval_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overwolf Approval Ref"
+        }
+      },
+      "required": [
+        "profile",
+        "riot_approval_ref",
+        "overwolf_approval_ref"
+      ],
+      "title": "PolicyConfig",
+      "type": "object"
+    },
+    "PolicyProfile": {
+      "enum": [
+        "study_only",
+        "personal_local",
+        "riot_approved"
+      ],
+      "title": "PolicyProfile",
+      "type": "string"
+    },
+    "PrivacyConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "store_frames": {
+          "title": "Store Frames",
+          "type": "boolean"
+        },
+        "mask_player_names": {
+          "title": "Mask Player Names",
+          "type": "boolean"
+        },
+        "retention_days": {
+          "minimum": 0,
+          "title": "Retention Days",
+          "type": "integer"
+        },
+        "recordings_dir": {
+          "minLength": 1,
+          "title": "Recordings Dir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "store_frames",
+        "mask_player_names",
+        "retention_days",
+        "recordings_dir"
+      ],
+      "title": "PrivacyConfig",
+      "type": "object"
+    },
+    "QualityConfig": {
+      "additionalProperties": false,
+      "description": "TODO(OQ-08): these NFR targets are config defaults, not code constants.",
+      "properties": {
+        "coverage_overall": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coverage Overall",
+          "type": "number"
+        },
+        "coverage_core": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coverage Core",
+          "type": "number"
+        },
+        "max_file_lines": {
+          "minimum": 1,
+          "title": "Max File Lines",
+          "type": "integer"
+        },
+        "sim_tick_p95_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Sim Tick P95 Ms",
+          "type": "integer"
+        },
+        "decision_p95_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Decision P95 Ms",
+          "type": "integer"
+        },
+        "live_latency_p95_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Live Latency P95 Ms",
+          "type": "integer"
+        },
+        "live_cpu_core_pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Live Cpu Core Pct",
+          "type": "number"
+        },
+        "soak_completion_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Soak Completion Rate",
+          "type": "number"
+        },
+        "worker_restart_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Worker Restart Seconds",
+          "type": "integer"
+        },
+        "calibration_error_max": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Calibration Error Max",
+          "type": "number"
+        },
+        "no_guess_min": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "No Guess Min",
+          "type": "number"
+        },
+        "accuracy": {
+          "$ref": "#/$defs/AccuracyConfig"
+        }
+      },
+      "required": [
+        "coverage_overall",
+        "coverage_core",
+        "max_file_lines",
+        "sim_tick_p95_ms",
+        "decision_p95_ms",
+        "live_latency_p95_ms",
+        "live_cpu_core_pct",
+        "soak_completion_rate",
+        "worker_restart_seconds",
+        "calibration_error_max",
+        "no_guess_min",
+        "accuracy"
+      ],
+      "title": "QualityConfig",
+      "type": "object"
+    },
+    "RecognitionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "layout_profile": {
+          "minLength": 1,
+          "title": "Layout Profile",
+          "type": "string"
+        },
+        "layout_normalized_size": {
+          "title": "Layout Normalized Size",
+          "type": "string"
+        },
+        "ocr_engine": {
+          "enum": [
+            "easyocr",
+            "paddleocr",
+            "tesseract"
+          ],
+          "title": "Ocr Engine",
+          "type": "string"
+        },
+        "templates_dir": {
+          "minLength": 1,
+          "title": "Templates Dir",
+          "type": "string"
+        },
+        "models_dir": {
+          "minLength": 1,
+          "title": "Models Dir",
+          "type": "string"
+        },
+        "min_field_confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Field Confidence",
+          "type": "number"
+        },
+        "min_margin": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Margin",
+          "type": "number"
+        },
+        "name_match_threshold": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Name Match Threshold",
+          "type": "number"
+        },
+        "confirm_frames": {
+          "minimum": 1,
+          "title": "Confirm Frames",
+          "type": "integer"
+        },
+        "confirm_frames_core": {
+          "minimum": 1,
+          "title": "Confirm Frames Core",
+          "type": "integer"
+        },
+        "max_low_conf_frames": {
+          "minimum": 1,
+          "title": "Max Low Conf Frames",
+          "type": "integer"
+        },
+        "allow_derived_stage": {
+          "title": "Allow Derived Stage",
+          "type": "boolean"
+        },
+        "no_valid_state_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "No Valid State Seconds",
+          "type": "integer"
+        },
+        "scan": {
+          "$ref": "#/$defs/ScanConfig"
+        },
+        "perf": {
+          "$ref": "#/$defs/PerfConfig"
+        },
+        "inference": {
+          "$ref": "#/$defs/InferenceConfig"
+        },
+        "anchor": {
+          "$ref": "#/$defs/AnchorConfig"
+        }
+      },
+      "required": [
+        "layout_profile",
+        "layout_normalized_size",
+        "ocr_engine",
+        "templates_dir",
+        "models_dir",
+        "min_field_confidence",
+        "min_margin",
+        "name_match_threshold",
+        "confirm_frames",
+        "confirm_frames_core",
+        "max_low_conf_frames",
+        "allow_derived_stage",
+        "no_valid_state_seconds",
+        "scan",
+        "perf",
+        "inference",
+        "anchor"
+      ],
+      "title": "RecognitionConfig",
+      "type": "object"
+    },
+    "RecoveryConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": {
+          "minimum": 0,
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "transient_retries": {
+          "minimum": 0,
+          "title": "Transient Retries",
+          "type": "integer"
+        },
+        "backoff_ms": {
+          "minimum": 0,
+          "title": "Backoff Ms",
+          "type": "integer"
+        },
+        "max_total_seconds": {
+          "minimum": 0,
+          "title": "Max Total Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_attempts",
+        "transient_retries",
+        "backoff_ms",
+        "max_total_seconds"
+      ],
+      "title": "RecoveryConfig",
+      "type": "object"
+    },
+    "ReplayConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_dir": {
+          "minLength": 1,
+          "title": "Dataset Dir",
+          "type": "string"
+        },
+        "speed": {
+          "exclusiveMinimum": 0,
+          "title": "Speed",
+          "type": "number"
+        },
+        "require_labels": {
+          "title": "Require Labels",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dataset_dir",
+        "speed",
+        "require_labels"
+      ],
+      "title": "ReplayConfig",
+      "type": "object"
+    },
+    "ReportingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "formats": {
+          "items": {
+            "enum": [
+              "json",
+              "md",
+              "html"
+            ],
+            "type": "string"
+          },
+          "title": "Formats",
+          "type": "array"
+        },
+        "output_dir": {
+          "minLength": 1,
+          "title": "Output Dir",
+          "type": "string"
+        },
+        "results_dir": {
+          "minLength": 1,
+          "title": "Results Dir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "formats",
+        "output_dir",
+        "results_dir"
+      ],
+      "title": "ReportingConfig",
+      "type": "object"
+    },
+    "SafetyConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "emergency_stop_hotkey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Emergency Stop Hotkey"
+        },
+        "stop_latency_budget_ms": {
+          "title": "Stop Latency Budget Ms",
+          "type": "integer"
+        },
+        "live_read_only": {
+          "title": "Live Read Only",
+          "type": "boolean"
+        },
+        "enforce_import_scan": {
+          "title": "Enforce Import Scan",
+          "type": "boolean"
+        },
+        "input_denylist_file": {
+          "minLength": 1,
+          "title": "Input Denylist File",
+          "type": "string"
+        },
+        "riot_policy_acknowledged": {
+          "title": "Riot Policy Acknowledged",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "emergency_stop_hotkey",
+        "stop_latency_budget_ms",
+        "live_read_only",
+        "enforce_import_scan",
+        "input_denylist_file",
+        "riot_policy_acknowledged"
+      ],
+      "title": "SafetyConfig",
+      "type": "object"
+    },
+    "ScanConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "core_cards_ms": {
+          "title": "Core Cards Ms",
+          "type": "integer"
+        },
+        "item_tray_ms": {
+          "title": "Item Tray Ms",
+          "type": "integer"
+        },
+        "confirm_ms": {
+          "title": "Confirm Ms",
+          "type": "integer"
+        },
+        "relax_ms": {
+          "title": "Relax Ms",
+          "type": "integer"
+        },
+        "use_frame_signature": {
+          "title": "Use Frame Signature",
+          "type": "boolean"
+        },
+        "thumbnail_cache": {
+          "title": "Thumbnail Cache",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "core_cards_ms",
+        "item_tray_ms",
+        "confirm_ms",
+        "relax_ms",
+        "use_frame_signature",
+        "thumbnail_cache"
+      ],
+      "title": "ScanConfig",
+      "type": "object"
+    },
+    "ScenarioConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "surrender_at_stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Surrender At Stage"
+        },
+        "strict_catalog_refs": {
+          "title": "Strict Catalog Refs",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "surrender_at_stage",
+        "strict_catalog_refs"
+      ],
+      "title": "ScenarioConfig",
+      "type": "object"
+    },
+    "SessionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_matches_per_session": {
+          "title": "Max Matches Per Session",
+          "type": "integer"
+        },
+        "seed_start": {
+          "minimum": 0,
+          "title": "Seed Start",
+          "type": "integer"
+        },
+        "seeds": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seeds"
+        },
+        "inter_match_delay_ms": {
+          "minimum": 0,
+          "title": "Inter Match Delay Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_matches_per_session",
+        "seed_start",
+        "seeds",
+        "inter_match_delay_ms"
+      ],
+      "title": "SessionConfig",
+      "type": "object"
+    },
+    "SimulatorConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "tick_rate_hz": {
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Tick Rate Hz",
+          "type": "integer"
+        },
+        "clock_mode": {
+          "enum": [
+            "realtime",
+            "accelerated"
+          ],
+          "title": "Clock Mode",
+          "type": "string"
+        },
+        "speed_multiplier": {
+          "exclusiveMinimum": 0,
+          "title": "Speed Multiplier",
+          "type": "number"
+        },
+        "bot_count": {
+          "title": "Bot Count",
+          "type": "integer"
+        },
+        "queue_ticks": {
+          "minimum": 0,
+          "title": "Queue Ticks",
+          "type": "integer"
+        },
+        "load_ticks": {
+          "minimum": 0,
+          "title": "Load Ticks",
+          "type": "integer"
+        },
+        "planning_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Planning Seconds",
+          "type": "integer"
+        },
+        "combat_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Combat Seconds",
+          "type": "integer"
+        },
+        "carousel_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Carousel Seconds",
+          "type": "integer"
+        },
+        "augment_select_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Augment Select Seconds",
+          "type": "integer"
+        },
+        "augment_offer_count": {
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Augment Offer Count",
+          "type": "integer"
+        },
+        "action_latency_ticks": {
+          "minimum": 0,
+          "title": "Action Latency Ticks",
+          "type": "integer"
+        },
+        "combat": {
+          "$ref": "#/$defs/CombatConfig"
+        },
+        "fault_injection": {
+          "$ref": "#/$defs/FaultInjectionConfig"
+        }
+      },
+      "required": [
+        "tick_rate_hz",
+        "clock_mode",
+        "speed_multiplier",
+        "bot_count",
+        "queue_ticks",
+        "load_ticks",
+        "planning_seconds",
+        "combat_seconds",
+        "carousel_seconds",
+        "augment_select_seconds",
+        "augment_offer_count",
+        "action_latency_ticks",
+        "combat",
+        "fault_injection"
+      ],
+      "title": "SimulatorConfig",
+      "type": "object"
+    },
+    "StorageConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "write_retries": {
+          "minimum": 0,
+          "title": "Write Retries",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "write_retries"
+      ],
+      "title": "StorageConfig",
+      "type": "object"
+    },
+    "TimeoutConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "queue_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Queue Seconds",
+          "type": "integer"
+        },
+        "load_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Load Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "queue_seconds",
+        "load_seconds"
+      ],
+      "title": "TimeoutConfig",
+      "type": "object"
+    },
+    "WindowLocatorConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "poll_ms": {
+          "minimum": 200,
+          "title": "Poll Ms",
+          "type": "integer"
+        },
+        "require_borderless": {
+          "title": "Require Borderless",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "poll_ms",
+        "require_borderless"
+      ],
+      "title": "WindowLocatorConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Frozen configuration after base, environment, env vars, and overrides merge.",
+  "properties": {
+    "environment": {
+      "$ref": "#/$defs/EnvironmentName"
+    },
+    "adapter": {
+      "$ref": "#/$defs/AdapterConfig"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyConfig"
+    },
+    "session": {
+      "$ref": "#/$defs/SessionConfig"
+    },
+    "scenario": {
+      "$ref": "#/$defs/ScenarioConfig"
+    },
+    "timeouts": {
+      "$ref": "#/$defs/TimeoutConfig"
+    },
+    "monitoring": {
+      "$ref": "#/$defs/MonitoringConfig"
+    },
+    "recovery": {
+      "$ref": "#/$defs/RecoveryConfig"
+    },
+    "action": {
+      "$ref": "#/$defs/ActionConfig"
+    },
+    "safety": {
+      "$ref": "#/$defs/SafetyConfig"
+    },
+    "live": {
+      "$ref": "#/$defs/LiveConfig"
+    },
+    "capture": {
+      "$ref": "#/$defs/CaptureConfig"
+    },
+    "window_locator": {
+      "$ref": "#/$defs/WindowLocatorConfig"
+    },
+    "recognition": {
+      "$ref": "#/$defs/RecognitionConfig"
+    },
+    "replay": {
+      "$ref": "#/$defs/ReplayConfig"
+    },
+    "simulator": {
+      "$ref": "#/$defs/SimulatorConfig"
+    },
+    "advisor": {
+      "$ref": "#/$defs/AdvisorConfig"
+    },
+    "overlay": {
+      "$ref": "#/$defs/OverlayConfig"
+    },
+    "dashboard": {
+      "$ref": "#/$defs/DashboardConfig"
+    },
+    "api": {
+      "$ref": "#/$defs/ApiConfig"
+    },
+    "logging": {
+      "$ref": "#/$defs/LoggingConfig"
+    },
+    "reporting": {
+      "$ref": "#/$defs/ReportingConfig"
+    },
+    "storage": {
+      "$ref": "#/$defs/StorageConfig"
+    },
+    "privacy": {
+      "$ref": "#/$defs/PrivacyConfig"
+    },
+    "game_config_tool": {
+      "$ref": "#/$defs/GameConfigToolConfig"
+    },
+    "clip_recorder": {
+      "$ref": "#/$defs/ClipRecorderConfig"
+    },
+    "quality": {
+      "$ref": "#/$defs/QualityConfig"
+    },
+    "data_catalog": {
+      "$ref": "#/$defs/DataCatalogConfig"
+    }
+  },
+  "required": [
+    "environment",
+    "adapter",
+    "policy",
+    "session",
+    "scenario",
+    "timeouts",
+    "monitoring",
+    "recovery",
+    "action",
+    "safety",
+    "live",
+    "capture",
+    "window_locator",
+    "recognition",
+    "replay",
+    "simulator",
+    "advisor",
+    "overlay",
+    "dashboard",
+    "api",
+    "logging",
+    "reporting",
+    "storage",
+    "privacy",
+    "game_config_tool",
+    "clip_recorder",
+    "quality",
+    "data_catalog"
+  ],
+  "title": "AppConfig",
+  "type": "object"
+}

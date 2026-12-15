@@ -1,0 +1,16 @@
+environment: live-advisor
+adapter: {type: live_advisor}
+safety:
+  live_read_only: true
+  enforce_import_scan: true
+  stop_latency_budget_ms: 1000
+  # TODO(OQ-11): operator sets true only after the Riot policy review is recorded.
+  riot_policy_acknowledged: false
+policy: {profile: personal_local}
+advisor: {features: {static_reference: true, post_game_report: true}}
+overlay: {enabled: false}
+privacy: {store_frames: false}
+logging: {level: INFO}
+simulator: {fault_injection: {enabled: false}}
+# TODO(OQ-06): fixture_mini stands in until the TFT set is confirmed.
+data_catalog: {tft_set: fixture_mini}

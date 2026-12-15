@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "EventType": {
+      "enum": [
+        "CONFIG_LOADED",
+        "SAFETY_CHECK_PASSED",
+        "SAFETY_VIOLATION",
+        "SESSION_STARTED",
+        "SESSION_REJECTED",
+        "SESSION_ENDED",
+        "STATE_TRANSITION",
+        "OBSERVE_RESYNC",
+        "MATCH_STARTED",
+        "MATCH_ENDED",
+        "RESULT_RECORDED",
+        "ROUND_MILESTONE",
+        "SCENARIO_MILESTONE_REACHED",
+        "SURRENDER_TRIGGERED",
+        "RECOGNITION_RESULT",
+        "RECOGNITION_LOW_CONFIDENCE",
+        "RECOGNITION_STALE",
+        "UNKNOWN_CATALOG_KEY",
+        "INFERENCE_WORKER_RESTARTED",
+        "PERF_PROFILE_CHANGED",
+        "CAPTURE_REOPENED",
+        "GEP_SOURCE_CONNECTED",
+        "GEP_SOURCE_LOST",
+        "GAME_CONFIG_CHANGED",
+        "GAME_CONFIG_RESTORED",
+        "GAME_CONFIG_REFUSED",
+        "INTENT_CREATED",
+        "INTENT_REJECTED",
+        "INTENT_EXECUTED",
+        "INTENT_FAILED",
+        "SUGGESTION_PUBLISHED",
+        "FEATURE_DISABLED_BY_POLICY",
+        "AUGMENT_OFFERED",
+        "AUGMENT_SELECTED",
+        "AUGMENT_TIMEOUT",
+        "POOL_EXHAUSTED",
+        "NO_VALID_STATE",
+        "ADVISE_LIMIT_REACHED",
+        "HEALTH_SUMMARY",
+        "ERROR_RAISED",
+        "RECOVERY_STARTED",
+        "RECOVERY_SUCCEEDED",
+        "RECOVERY_EXHAUSTED",
+        "STOP_REQUESTED",
+        "STOP_COMPLETED",
+        "CLIP_RECORDING_STARTED",
+        "CLIP_RECORDING_STOPPED",
+        "REPORT_GENERATED"
+      ],
+      "title": "EventType",
+      "type": "string"
+    },
+    "Level": {
+      "enum": [
+        "DEBUG",
+        "INFO",
+        "WARN",
+        "ERROR"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "SessionState": {
+      "enum": [
+        "IDLE",
+        "INITIALIZING",
+        "QUEUEING",
+        "LOADING",
+        "IN_GAME",
+        "PLANNING",
+        "AUGMENT_SELECT",
+        "COMBAT",
+        "CAROUSEL",
+        "GAME_OVER",
+        "RECORDING",
+        "RECOVERING",
+        "SESSION_END",
+        "ERROR",
+        "STOPPED"
+      ],
+      "title": "SessionState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "event_id": {
+      "minLength": 1,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "ts": {
+      "minLength": 1,
+      "title": "Ts",
+      "type": "string"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Id"
+    },
+    "match_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Match Id"
+    },
+    "tick": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tick"
+    },
+    "module": {
+      "minLength": 1,
+      "title": "Module",
+      "type": "string"
+    },
+    "level": {
+      "$ref": "#/$defs/Level"
+    },
+    "type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "session_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "module",
+    "level",
+    "type"
+  ],
+  "title": "Event",
+  "type": "object"
+}

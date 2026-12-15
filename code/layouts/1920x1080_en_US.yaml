@@ -1,0 +1,7 @@
+# Layout stub so V-15 can resolve the default profile path.
+# Region coordinates are added in P5. TODO(OQ-06): 1920x1080 / en_US is the sample.
+schema_version: 2
+resolution: "1920x1080"
+language: en_US
+normalized_size: "1920x1080"
+regions: {}

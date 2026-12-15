@@ -1,0 +1,446 @@
+{
+  "$defs": {
+    "BenchSlot": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "const": "bench",
+          "title": "Zone",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "zone",
+        "index"
+      ],
+      "title": "BenchSlot",
+      "type": "object"
+    },
+    "BoardPos": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "const": "board",
+          "title": "Zone",
+          "type": "string"
+        },
+        "row": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "title": "Row",
+          "type": "string"
+        },
+        "col": {
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "title": "Col",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "zone",
+        "row",
+        "col"
+      ],
+      "title": "BoardPos",
+      "type": "object"
+    },
+    "BuyChampionParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "BUY_CHAMPION",
+          "title": "Type",
+          "type": "string"
+        },
+        "shop_slot": {
+          "minimum": 0,
+          "title": "Shop Slot",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "shop_slot"
+      ],
+      "title": "BuyChampionParams",
+      "type": "object"
+    },
+    "BuyXpParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "BUY_XP",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "BuyXpParams",
+      "type": "object"
+    },
+    "EquipItemParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "EQUIP_ITEM",
+          "title": "Type",
+          "type": "string"
+        },
+        "item_instance_id": {
+          "minLength": 1,
+          "title": "Item Instance Id",
+          "type": "string"
+        },
+        "unit_id": {
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "item_instance_id",
+        "unit_id"
+      ],
+      "title": "EquipItemParams",
+      "type": "object"
+    },
+    "NoopParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "NOOP",
+          "title": "Type",
+          "type": "string"
+        },
+        "reason_code": {
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "reason_code"
+      ],
+      "title": "NoopParams",
+      "type": "object"
+    },
+    "PickCarouselParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PICK_CAROUSEL",
+          "title": "Type",
+          "type": "string"
+        },
+        "option_index": {
+          "minimum": 0,
+          "title": "Option Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "option_index"
+      ],
+      "title": "PickCarouselParams",
+      "type": "object"
+    },
+    "PickItemChoiceParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PICK_ITEM_CHOICE",
+          "title": "Type",
+          "type": "string"
+        },
+        "option_index": {
+          "minimum": 0,
+          "title": "Option Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "option_index"
+      ],
+      "title": "PickItemChoiceParams",
+      "type": "object"
+    },
+    "PlaceUnitParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "PLACE_UNIT",
+          "title": "Type",
+          "type": "string"
+        },
+        "unit_id": {
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        },
+        "to": {
+          "discriminator": {
+            "mapping": {
+              "bench": "#/$defs/BenchSlot",
+              "board": "#/$defs/BoardPos"
+            },
+            "propertyName": "zone"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/BoardPos"
+            },
+            {
+              "$ref": "#/$defs/BenchSlot"
+            }
+          ],
+          "title": "To"
+        }
+      },
+      "required": [
+        "type",
+        "unit_id",
+        "to"
+      ],
+      "title": "PlaceUnitParams",
+      "type": "object"
+    },
+    "RerollShopParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "REROLL_SHOP",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "RerollShopParams",
+      "type": "object"
+    },
+    "SelectAugmentParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "SELECT_AUGMENT",
+          "title": "Type",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "index"
+      ],
+      "title": "SelectAugmentParams",
+      "type": "object"
+    },
+    "SellChampionParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "SELL_CHAMPION",
+          "title": "Type",
+          "type": "string"
+        },
+        "unit_id": {
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "unit_id"
+      ],
+      "title": "SellChampionParams",
+      "type": "object"
+    },
+    "SourceModule": {
+      "enum": [
+        "item_management",
+        "resource_management",
+        "augment_selection",
+        "gameplay_scenario"
+      ],
+      "title": "SourceModule",
+      "type": "string"
+    },
+    "SurrenderParams": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "SURRENDER",
+          "title": "Type",
+          "type": "string"
+        },
+        "reason": {
+          "const": "scenario_milestone",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "reason"
+      ],
+      "title": "SurrenderParams",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "intent_id": {
+      "minLength": 1,
+      "title": "Intent Id",
+      "type": "string"
+    },
+    "params": {
+      "discriminator": {
+        "mapping": {
+          "BUY_CHAMPION": "#/$defs/BuyChampionParams",
+          "BUY_XP": "#/$defs/BuyXpParams",
+          "EQUIP_ITEM": "#/$defs/EquipItemParams",
+          "NOOP": "#/$defs/NoopParams",
+          "PICK_CAROUSEL": "#/$defs/PickCarouselParams",
+          "PICK_ITEM_CHOICE": "#/$defs/PickItemChoiceParams",
+          "PLACE_UNIT": "#/$defs/PlaceUnitParams",
+          "REROLL_SHOP": "#/$defs/RerollShopParams",
+          "SELECT_AUGMENT": "#/$defs/SelectAugmentParams",
+          "SELL_CHAMPION": "#/$defs/SellChampionParams",
+          "SURRENDER": "#/$defs/SurrenderParams"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/BuyChampionParams"
+        },
+        {
+          "$ref": "#/$defs/SellChampionParams"
+        },
+        {
+          "$ref": "#/$defs/PlaceUnitParams"
+        },
+        {
+          "$ref": "#/$defs/RerollShopParams"
+        },
+        {
+          "$ref": "#/$defs/BuyXpParams"
+        },
+        {
+          "$ref": "#/$defs/EquipItemParams"
+        },
+        {
+          "$ref": "#/$defs/SelectAugmentParams"
+        },
+        {
+          "$ref": "#/$defs/PickCarouselParams"
+        },
+        {
+          "$ref": "#/$defs/PickItemChoiceParams"
+        },
+        {
+          "$ref": "#/$defs/SurrenderParams"
+        },
+        {
+          "$ref": "#/$defs/NoopParams"
+        }
+      ],
+      "title": "Params"
+    },
+    "source_module": {
+      "$ref": "#/$defs/SourceModule"
+    },
+    "priority": {
+      "title": "Priority",
+      "type": "integer"
+    },
+    "created_tick": {
+      "minimum": 0,
+      "title": "Created Tick",
+      "type": "integer"
+    },
+    "expires_tick": {
+      "minimum": 0,
+      "title": "Expires Tick",
+      "type": "integer"
+    },
+    "based_on_state_hash": {
+      "minLength": 1,
+      "title": "Based On State Hash",
+      "type": "string"
+    },
+    "reason_code": {
+      "minLength": 1,
+      "title": "Reason Code",
+      "type": "string"
+    },
+    "reason_text": {
+      "default": "",
+      "title": "Reason Text",
+      "type": "string"
+    },
+    "scores": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scores"
+    }
+  },
+  "required": [
+    "intent_id",
+    "params",
+    "source_module",
+    "priority",
+    "created_tick",
+    "expires_tick",
+    "based_on_state_hash",
+    "reason_code"
+  ],
+  "title": "ActionIntent",
+  "type": "object"
+}
