@@ -1,0 +1,83 @@
+# Illustrative strategy for fixture_mini. Not a confirmed TFT plan.
+# TODO(OQ-03): economy, item, and board numbers are examples until the set is confirmed.
+# TODO(OQ-04): augment weights, tier scores, and comp tags are examples.
+# Components used by recipes_wanted: i_rod, i_bow, i_tear (i_bow+i_rod → i_rage, i_bow+i_tear → i_shiv).
+scenario_id: default-sim-v1
+tft_set: fixture_mini
+description: Mẫu kịch bản kinh tế + đội hình cho simulator
+
+target_units:
+  - c_bramble
+  - c_moss
+  - c_flint
+
+milestones:
+  - "2-1"
+  - "3-1"
+  - "3-5"
+
+economy:
+  min_gold_reserve: 10
+  interest_breakpoints: [10, 20, 30, 40, 50]
+  level_up_rules:
+    - {from_stage: "2-1", target_level: 4, gold_min: 20}
+    - {from_stage: "3-1", target_level: 6, gold_min: 30}
+    - {from_stage: "3-2", target_level: 7, gold_min: 30}
+  roll_rules:
+    - {from_stage: "2-1", to_stage: "3-5", roll_if_gold_above: 50, keep_at_least: 50}
+  sell_when_bench_full: true
+  fill_board_fallback: cheapest
+  # Catalog economy_rules.xp_buy_cost / reroll_cost win when they are non-zero.
+  xp_cost: 4
+  reroll_cost: 2
+
+board:
+  placement_priority: [carry, tank, support]
+  # TODO(OQ-03): fixture champions have no role field, so roles live here.
+  roles:
+    c_flint: carry
+    c_bramble: tank
+    c_moss: support
+  formation:
+    tank: [A1, A2, A3, A4, A5, A6, A7]
+    carry: [D2, D3, D5, D6]
+    support: [C1, C7]
+  fill_max_actions_per_round: 6
+
+items:
+  priority: [c_bramble, c_moss, c_flint]
+  max_per_unit: 3
+  recipes_wanted: [i_rage, i_shiv]
+  hold_components: true
+  carousel_priority: [component_for_recipes_wanted, target_unit]
+  choice_priority: [i_rage, i_shiv]
+
+augments:
+  priority_list:
+    - aug_gold
+    - aug_item
+    - aug_power
+    - aug_silver_b
+    - aug_silver_c
+    - aug_gold_b
+    - aug_gold_c
+  tier_scores: {silver: 1.0, gold: 2.0, prismatic: 3.0}
+  weights: {priority: 0.5, tier: 0.3, comp_fit: 0.2}
+  tie_break: lowest_index
+  # TODO(OQ-04): catalog augments have no trait list; tags stand in for comp-fit.
+  comp_tags:
+    aug_item: [i_rod]
+    aug_power: [t_spark]
+    aug_gold: [c_bramble]
+
+intent_priority:
+  SURRENDER: 100
+  SELECT_AUGMENT: 90
+  PICK_CAROUSEL: 60
+  PICK_ITEM_CHOICE: 60
+  EQUIP_ITEM: 50
+  BUY_CHAMPION: 40
+  PLACE_UNIT: 40
+  BUY_XP: 30
+  REROLL_SHOP: 30
+  SELL_CHAMPION: 20

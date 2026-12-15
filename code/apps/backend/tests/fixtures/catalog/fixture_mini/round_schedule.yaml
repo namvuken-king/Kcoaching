@@ -1,0 +1,15 @@
+# Illustrative schedule. TODO(OQ-06): the real set's rounds are not confirmed.
+rounds:
+  - {stage: "1-1", kind: PVE, component_drops: [i_rod]}
+  - {stage: "1-2", kind: PVP, component_drops: [i_bow]}
+  - {stage: "1-3", kind: PVP, item_select: true}
+  - {stage: "1-4", kind: CAROUSEL}
+  - {stage: "2-1", kind: PVP, augment: true, augment_tier: silver}
+  - {stage: "2-2", kind: PVP}
+  - {stage: "2-3", kind: PVP}
+  - {stage: "2-4", kind: PVP}
+  - {stage: "3-1", kind: PVP}
+  - {stage: "3-2", kind: PVP, augment: true, augment_tier: gold}
+  - {stage: "3-3", kind: CAROUSEL}
+  - {stage: "3-4", kind: PVP}
+  - {stage: "3-5", kind: PVP}

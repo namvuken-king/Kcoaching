@@ -1,0 +1,5 @@
+{
+  "schema_version": 2,
+  "tft_set": "fixture_mini",
+  "classes": ["c_bramble", "c_moss", "old_champ_z", "not_in_set"]
+}

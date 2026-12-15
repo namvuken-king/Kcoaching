@@ -102,7 +102,7 @@ interface ActionResult {
 }
 type AdvisorFeature =                        // R-01: nhóm tính năng Live
   | "static_reference" | "post_game_report"                       // nhóm A (tĩnh/trước trận) và B (hậu trận)
-  | "augment_hint" | "shop_marks" | "item_craft" | "board_hint"   // nhóm C – realtime theo state (cần duyệt)
+  | "augment_hint" | "shop_marks" | "item_craft" | "board_hint"   // nhóm C – schema; trên live không xây (D-5); dùng simulator
   | "economy_hint" | "carousel" | "item_select" | "milestone_notice";
 interface Suggestion {
   suggestion_id: string; intent_id: string;
@@ -121,11 +121,11 @@ interface Suggestion {
 | `SELECT_AUGMENT` | `augment_hint` | C |
 | `BUY_CHAMPION` | `shop_marks` | C |
 | `EQUIP_ITEM` | `item_craft` | C |
-| `PLACE_UNIT` | `board_hint` | C (ĐỀ XUẤT – OQ-15) |
-| `BUY_XP`, `REROLL_SHOP`, `SELL_CHAMPION` | `economy_hint` | C |
-| `PICK_CAROUSEL` | `carousel` | C |
-| `PICK_ITEM_CHOICE` | `item_select` | C |
-| `SURRENDER` (ở R/L bị chuyển thành NOTICE trung tính) | `milestone_notice` | C |
+| `PLACE_UNIT` | `board_hint` | C – **chỉ simulator** (OQ-15 / D-5); không live |
+| `BUY_XP`, `REROLL_SHOP`, `SELL_CHAMPION` | `economy_hint` | C – chỉ simulator / không live (D-5) |
+| `PICK_CAROUSEL` | `carousel` | C – chỉ simulator (OQ-15 / D-5) |
+| `PICK_ITEM_CHOICE` | `item_select` | C – chỉ simulator (OQ-15 / D-5) |
+| `SURRENDER` | — (EXECUTE sim only) | Live **không** `milestone_notice` (OQ-09 / D-5) |
 | (tham chiếu tĩnh từ catalog: bảng recipe, danh sách comp) | `static_reference` | A |
 | (timeline/báo cáo sau trận) | `post_game_report` | B |
 
@@ -244,9 +244,13 @@ interface Event {
 | Sao lưu game.cfg | `data/game_cfg_backups/game.cfg.<ts>.bak` (+ băm) | bản sao | Chỉ do `game_config_tool` tạo (R-15); cục bộ |
 | Clip tự ghi (opt-in) | `datasets/recordings/<clip_id>/` | chuỗi PNG hoặc MP4 + `meta.json` | Chỉ khi `privacy.store_frames=true`; xoá theo `privacy.retention_days` |
 | Catalog cache | `data/catalog_cache/<tft_set>/` | JSON (aliases, recipes, round_schedule…) | R-09 |
+| Catalog versioned (D-6) | `data/catalog_cache/<tft_set>/<patch>/` | JSON + manifest | `meta_sync` static (sau P1); giữ bản cũ cho replay |
+| Meta stats snapshot (D-6) | `data/meta_snapshots/<patch>/` | JSON ẩn danh (avg placement / top4 / pick rate) | **Không** Legend WR; Live **khoá** snapshot khi bắt đầu trận; aggregator trước P6 |
 | Thư viện mẫu | `data/templates/<tft_set>/` (+ `manifest.json`) | PNG/NPY | Sinh bằng script từ icon catalog; prune theo set |
 | Model ONNX | `data/models/<tft_set>/` (+ `model_contract.json`: kênh output, danh sách lớp) | ONNX | Tự huấn luyện; kiểm tra hợp đồng lúc nạp (R-05, R-10) |
 | Anchor học được | `data/anchors/<layout>_<WxH>.json` | JSON | R-03; có thể xoá, fallback về mặc định |
+
+Chi tiết đường dẫn / vòng đời catalog–meta: [DATA_STORAGE.md](DATA_STORAGE.md).
 
 ## 5. Pipeline mỗi tick/frame
 
@@ -353,7 +357,7 @@ sequenceDiagram
 ```
 Không có `ExecutableAdapter` trong sơ đồ này (`executor = null`).
 
-## 8. Sequence – Live Advisor (chỉ đọc, các tính năng realtime bị cổng chính sách)
+## 8. Sequence – Live Advisor (chỉ đọc; chỉ nhóm A/B – D-5)
 
 ```mermaid
 sequenceDiagram
@@ -388,7 +392,7 @@ sequenceDiagram
   Note over OV,LIV: Overlay bị loại khỏi frame capture (exclude_from_capture) để không đọc lại chính mình
 ```
 
-Với `policy_profile=personal_local` mọi feature realtime đều tắt: luồng dừng ở bước `GameState` — hệ thống chỉ quan sát, ghi `timeline`/`HEALTH_SUMMARY` và hiển thị tham chiếu tĩnh; `DEC`/`AC`/`AO` không tạo suggestion.
+Với `policy_profile=personal_local` (P6): mọi feature nhóm C tắt / không xây trên live — luồng dừng ở quan sát + ghi `timeline`/`HEALTH_SUMMARY` + tham chiếu tĩnh (A) và báo cáo hậu trận (B); không tạo Suggestion realtime.
 
 ## 9. Giao thức WebSocket
 

@@ -17,9 +17,9 @@
 | `dev` | `config/dev.yaml` | `simulator` (hoặc `replay`) | Phát triển cục bộ | Log DEBUG, sim tăng tốc ×10, 3 trận |
 | `test` | `config/test.yaml` | `simulator` / `replay` | CI, test tự động | Tăng tốc ×100, seed cố định, cho phép `fault_injection`, catalog mini, không hotkey |
 | `sim` | `config/sim.yaml` | `simulator` | Phiên 20 trận đầy đủ | Realtime, 20 trận, báo cáo đủ định dạng |
-| `live-advisor` | `config/live-advisor.yaml` | `live_advisor` | Quan sát/trợ lý trên game thật | Read-only cưỡng chế, capture bật, `fault_injection` cấm, không lưu frame mặc định; `policy.profile = personal_local` mặc định (mọi cờ realtime tắt) – chỉ bật gợi ý realtime khi `riot_approved` (V-19, V-20) |
+| `live-advisor` | `config/live-advisor.yaml` | `live_advisor` | Quan sát + A/B trên game thật | Read-only cưỡng chế, capture bật, `fault_injection` cấm, không lưu frame mặc định; `policy.profile = personal_local`; **chỉ nhóm A/B** (D-5); mọi cờ nhóm C = false trên live (V-19, G-13) |
 
-**Chính sách theo môi trường (R-01):** `dev/test/sim` dùng `policy.profile = study_only`; `live-advisor` dùng `personal_local` hoặc `riot_approved`. Tổ hợp (profile × cờ) được kiểm bằng bảng test đầy đủ (TESTING_PLAN §10.1).
+**Chính sách theo môi trường (R-01, D-5):** `dev/test/sim` dùng `policy.profile = study_only`; `live-advisor` dùng **`personal_local`** (A/B). Enum `riot_approved` giữ cho schema/test nhưng không dùng cho kế hoạch sản phẩm live. Tổ hợp (profile × cờ) kiểm bằng TESTING_PLAN §10.1; trên live mọi cờ C bị từ chối.
 
 ## 3. `config/base.yaml` (mẫu đầy đủ)
 
@@ -72,7 +72,7 @@ safety:
   live_read_only: true                # hằng an toàn: bắt buộc true khi adapter.type = live_advisor
   enforce_import_scan: true           # quét module đã nạp theo denylist khi khởi động
   input_denylist_file: config/input_injection_denylist.txt
-  riot_policy_acknowledged: false     # ĐỀ XUẤT (OQ-11): live_advisor từ chối chạy khi false (SAFETY §2)
+  riot_policy_acknowledged: false     # live_advisor từ chối khi false; chỉ true sau khi policy_review.md có ngày (D-5)
 
 live:
   max_matches_advised: null           # null = không giới hạn (chỉ live_advisor)
@@ -168,14 +168,14 @@ advisor:
   features:                           # R-01/R-14: cờ theo tính năng, bất biến sau khi nạp; MẶC ĐỊNH TẮT trừ nhóm A/B
     static_reference: true            # nhóm A: tham chiếu tĩnh/trước trận (bảng recipe, danh sách comp từ catalog)
     post_game_report: true            # nhóm B: hậu trận (timeline, báo cáo)
-    augment_hint: false               # nhóm C: realtime theo state – chỉ true khi riot_approved + có xác nhận (V-19, V-20)
+    augment_hint: false               # nhóm C: trên live luôn false (D-5); chỉ có ý nghĩa simulator/replay research
     shop_marks: false
     item_craft: false
     board_hint: false                 # ĐỀ XUẤT – OQ-15
     economy_hint: false
     carousel: false
     item_select: false
-    milestone_notice: false           # thông báo mốc kịch bản (OQ-09) – cũng là realtime
+    milestone_notice: false           # Live không có (OQ-09/D-5); surrender_at_stage chỉ simulator
 
 overlay:                              # R-07, R-16 (ĐỀ XUẤT – OQ-12)
   enabled: false
@@ -269,6 +269,16 @@ data_catalog:
   version: latest
   alias_file: data/catalog_aliases.yaml   # R-09: alias nhiều biến thể ID/tên
   fail_on_unknown_key: false          # R-09: true ⇒ UNKNOWN_CATALOG_KEY là lỗi (dùng ở test)
+
+# D-6 (đã chốt): meta_sync — mặc định tắt; P1 vẫn fixture_mini; static sync sau P1; aggregator trước P6
+meta_sync:
+  enabled: false
+  schedule: "0 */6 * * *"             # cron-like; không hardcode trong code
+  regions: []                         # ví dụ ["kr", "na1"] — điền qua config
+  tiers: []                           # ví dụ ["CHALLENGER", "GRANDMASTER"]
+  sample_size: 200
+  min_games_threshold: 50
+  # API key: chỉ TFTA__RIOT__API_KEY (env); không có trong yaml commit
 ```
 
 ## 4. Ghi đè theo môi trường
@@ -312,7 +322,7 @@ safety:
   enforce_import_scan: true
   stop_latency_budget_ms: 1000
   riot_policy_acknowledged: false   # người dùng tự đặt true SAU KHI đã kiểm chứng chính sách Riot hiện hành
-policy: { profile: personal_local }       # mặc định thận trọng; mọi cờ realtime = false (V-19)
+policy: { profile: personal_local }       # mục tiêu P6 (D-5); mọi cờ C = false trên live (V-19, G-13)
 advisor: { features: { static_reference: true, post_game_report: true } }
 overlay: { enabled: false }
 privacy: { store_frames: false }
@@ -340,10 +350,10 @@ simulator: { fault_injection: { enabled: false } }
 | V-14 | `data_catalog.tft_set` khác null (trừ `environment = test`) | `CFG_INVALID` |
 | V-15 | `recognition.layout_profile` tồn tại và khớp `capture.resolution`/`language` khi `adapter.type ≠ simulator` | `CFG_INVALID` |
 | V-16 | Key không có trong schema | `CFG_INVALID` |
-| V-17 | `adapter.type = live_advisor` ⇒ `safety.riot_policy_acknowledged = true` (ĐỀ XUẤT, OQ-11; chỉ xác nhận đã đọc chính sách, không thay thế việc tuân thủ) | `SAFETY_VIOLATION` |
+| V-17 | `adapter.type = live_advisor` ⇒ `safety.riot_policy_acknowledged = true` (sau khi `policy_review.md` có ngày; chỉ xác nhận đã đọc, không thay thế tuân thủ) | `SAFETY_VIOLATION` |
 | V-18 | `policy.profile = study_only` ⇒ `adapter.type ≠ live_advisor` (R-01) | `SAFETY_VIOLATION` |
 | V-19 | `policy.profile = personal_local` ⇒ **mọi** cờ realtime (`augment_hint, shop_marks, item_craft, board_hint, economy_hint, carousel, item_select, milestone_notice`) = false (R-01, R-14) | `SAFETY_VIOLATION` |
-| V-20 | Bất kỳ cờ realtime = true ⇒ `policy.profile = riot_approved` **và** `policy.riot_approval_ref` khác null **và** `safety.riot_policy_acknowledged = true` (R-01) | `SAFETY_VIOLATION` |
+| V-20 | Cờ nhóm C = true: trên **`live_advisor` luôn từ chối** (D-5), bất kể profile/ref/ack. Trên simulator/replay: cần `riot_approved` + `riot_approval_ref` ≠ null + `riot_policy_acknowledged` | `SAFETY_VIOLATION` |
 | V-21 | `overlay.enabled = true` ⇒ `click_through = true`, `exclude_from_capture = true`, `context_isolation = true`, `node_integration = false` (R-07, R-16; guard G-14) | `SAFETY_VIOLATION` |
 | V-22 | `clip_recorder.enabled = true` ⇒ `privacy.store_frames = true` (R-13) | `CFG_INVALID` |
 | V-23 | `recognition.inference.device = gpu` ⇒ `cpu_fallback = true`; `timeout_ms < watchdog_ms`; `scan.*_ms > 0` (R-04, R-11) | `CFG_INVALID` |
@@ -418,6 +428,7 @@ simulator: { fault_injection: { enabled: false } }
 | `replay.dataset_dir` | path | `datasets/replay` | |
 | `replay.speed` | float | 1.0 | > 0 |
 | `replay.require_labels` | bool | true | |
+| `replay.playback` | enum | `frames` | `frames` (FrameObservation) or `labeled_state` (ground-truth playback for tests) |
 | `simulator.tick_rate_hz` | int | 10 | 1..60 |
 | `simulator.clock_mode` | enum | `realtime` | V-12 |
 | `simulator.speed_multiplier` | float | 1.0 | V-12 |
@@ -432,7 +443,10 @@ simulator: { fault_injection: { enabled: false } }
 | `advisor.suggestion_ttl_ms` | int | 4000 | ≥ 500 |
 | `advisor.max_visible` | int | 3 | 1..8 |
 | `advisor.features.static_reference` / `post_game_report` | bool | true | nhóm A/B (R-01) |
-| `advisor.features.{augment_hint, shop_marks, item_craft, board_hint, economy_hint, carousel, item_select, milestone_notice}` | bool | **false** | V-19, V-20 (nhóm C realtime) |
+| `advisor.features.augment_stats_static` | bool | **false** | **D-6 đã chốt** nhóm A; enum/schema thêm ở **P6**; chỉ bật khi `policy_review` §6 có ngày; meta tĩnh đã khoá; không Legend WR |
+| `advisor.features.{augment_hint, shop_marks, item_craft, board_hint, economy_hint, carousel, item_select, milestone_notice}` | bool | **false** | trên live luôn false (D-5); V-19/V-20/G-13 |
+| `meta_sync.enabled` | bool | false | D-6 đã chốt; tắt = không gọi Riot API / Data Dragon sync |
+| `meta_sync.schedule` / `regions` / `tiers` / `sample_size` / `min_games_threshold` | — | xem mẫu §3 | không hardcode; key API chỉ env `TFTA__RIOT__API_KEY` |
 | `policy.profile` | enum | `study_only` | V-18…V-20 (R-01) |
 | `policy.riot_approval_ref` | string\|null | null | V-20 |
 | `overlay.enabled` | bool | false | V-21 |

@@ -122,6 +122,8 @@ replay:
   dataset_dir: datasets/replay
   speed: 1.0
   require_labels: true
+  # frames: observe returns FrameObservation. labeled_state: ground-truth playback for tests.
+  playback: frames
 
 simulator:
   tick_rate_hz: 10

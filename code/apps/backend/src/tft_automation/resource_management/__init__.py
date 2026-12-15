@@ -1,1 +1,5 @@
-"""Pure resource-management stub. Imports nothing but shared once implemented."""
+"""Pure resource-management decisions. Imports nothing but shared."""
+
+from tft_automation.resource_management.module import ResourceManagement
+
+__all__ = ["ResourceManagement"]

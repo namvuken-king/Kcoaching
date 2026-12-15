@@ -70,7 +70,7 @@ Quy tắc **pha và stage (R-06)**:
 | | S | R | L |
 |---|---|---|---|
 | **Input** | `GameState.items`, `board`, `bench`, `ScenarioDirective.items` | như S | như S |
-| **Hành động** | `ItemManagement.decide()` → `EQUIP_ITEM`(item_id, unit_id) theo `items.priority` và công thức/nhóm hiệu ứng từ catalog, chỉ khi phase cho phép (PLANNING/CAROUSEL); ở carousel/vòng item-select → `PICK_CAROUSEL`/`PICK_ITEM_CHOICE` theo `items.carousel_priority`/`choice_priority` → Action Controller → `SimulatorAdapter.execute` | intent → `AdvisorOutput(log)`; so với hành động nhãn nếu dataset có | *(chỉ khi `item_craft`/`carousel`/`item_select` bật – nhóm C, cần `riot_approved`)* intent → `Suggestion` (`message_key` + `params`, render `vi.json`: "Gắn <item> cho <unit>") lên overlay; **người chơi tự kéo-thả**. Feature tắt ⇒ không có gợi ý (`FEATURE_DISABLED_BY_POLICY`) |
+| **Hành động** | `ItemManagement.decide()` → `EQUIP_ITEM`…; carousel/item-select → `PICK_*` → Action Controller → `SimulatorAdapter.execute` | intent → `AdvisorOutput(log)`; so với nhãn nếu có | **Live (D-5): không gợi ý item/carousel realtime** (nhóm C không xây trên live). Overlay chỉ A/B (tham chiếu tĩnh / hậu trận). Người chơi tự thao tác |
 | **Output** | `INTENT_EXECUTED`; item được gắn trong sim; ghép item hoàn chỉnh nếu đúng công thức | `SUGGESTION_PUBLISHED` (target=log) | `SUGGESTION_PUBLISHED` (target=overlay) |
 | **Thành công** | `ActionResult.status = EXECUTED` | PUBLISHED | PUBLISHED; (tuỳ chọn) khi quan sát thấy item đã được gắn → đánh dấu "đã làm" |
 | **Thất bại** | `INTENT_REJECTED_PRECONDITION` (unit đã rời board, item không còn) → huỷ, quyết định lại tick sau; lặp quá `action.max_consecutive_rejections` → RECOVERABLE | – | Gợi ý hết hạn khi state đổi → tự ẩn (`INTENT_REJECTED_STALE`) |
@@ -80,7 +80,7 @@ Quy tắc **pha và stage (R-06)**:
 | | S | R | L |
 |---|---|---|---|
 | **Input** | `gold, level, xp, shop, bench, board, stage`, `ScenarioDirective.economy` | như S | như S |
-| **Hành động** | `ResourceManagement.decide()` theo thứ tự: (1) lấp board theo level (`BUY_CHAMPION` nếu board thiếu và có tướng phù hợp ở shop, `PLACE_UNIT` từ bench); (2) `BUY_XP` theo ngưỡng stage; (3) `REROLL_SHOP` theo ngưỡng; (4) giữ `min_gold_reserve` và mốc lãi; (5) `SELL_CHAMPION` nếu bench đầy (nếu bật) | intent → log, so với nhãn | *(chỉ khi `shop_marks`/`economy_hint`/`board_hint` bật)* gợi ý "Mua <champion> ở ô shop 3", "Đặt <champion> vào C4" (`board_hint`, ĐỀ XUẤT – OQ-15), "Mua XP", "Reroll"; trường weak → không gợi ý |
+| **Hành động** | `ResourceManagement.decide()` theo thứ tự: (1) lấp board; (2) `BUY_XP`; (3) `REROLL_SHOP`; (4) giữ lãi; (5) `SELL_CHAMPION` nếu bench đầy (nếu bật) | intent → log, so với nhãn | **Live (D-5 / OQ-15): không** `shop_marks` / `economy_hint` / `board_hint`. Các gợi ý đó (nếu có) chỉ simulator |
 | **Output** | Chuỗi `ActionResult`; gold giảm đúng chi phí | log | Suggestion |
 | **Thành công** | Vàng không âm; board đầy theo level khi đủ tài nguyên | – | Gợi ý đúng ô/vị trí |
 | **Thất bại** | Thiếu vàng/ô trống (`INTENT_REJECTED_PRECONDITION`); đối thủ hết tướng trong pool → `NOOP` + log `POOL_EXHAUSTED` | – | Shop nhận diện sai → NOOP, không gợi ý |
@@ -102,7 +102,7 @@ Quy tắc **pha và stage (R-06)**:
 | | S | R | L |
 |---|---|---|---|
 | **Hành động** | Mỗi tick: cập nhật state, phát hiện chuyển phase (COMBAT_START/END, CAROUSEL, AUGMENT_OFFERED), kiểm tra HP, kiểm tra `surrender_at_stage`, kiểm tra stale, đẩy state lên dashboard | Mỗi frame như L, thêm đo accuracy | Mỗi frame/ScanPlan: suy ra phase, cập nhật dashboard (và overlay nếu bật), phát cảnh báo; ghi `RoundMilestone` vào timeline (R-13); **không** can thiệp |
-| **Surrender** | Khi stage hiện tại ≥ `surrender_at_stage` (mặc định "3-5"): Gameplay Scenario **trả** `SURRENDER` intent (priority cao nhất) → Action Controller execute → **Session Manager** nhận `ActionResult` và dispatch `SURRENDER_TRIGGERED` → GAME_OVER (`match_end_reason=SURRENDERED`) (RV-02, RV-03) | Không áp dụng (chỉ ghi `SCENARIO_MILESTONE_REACHED` vào log, do Session Manager phát) | Mốc kịch bản chỉ là **thông báo trung tính** (`milestone_notice`, nhóm C – mặc định **tắt**, thuộc phạm vi mở rộng OQ-09); **không** tạo gợi ý đầu hàng. Nếu tắt: chỉ ghi log. Mọi hành động do người chơi tự quyết |
+| **Surrender** | Khi stage ≥ `surrender_at_stage` (mặc định "3-5"): Scenario trả `SURRENDER` → AC execute → SM `SURRENDER_TRIGGERED` → GAME_OVER (`SURRENDERED`) (RV-02/03) | Không execute SURRENDER | **Live (OQ-09 / D-5): không** `milestone_notice`; **không** thông báo/gợi ý theo stage đang chơi. `surrender_at_stage` chỉ simulator. Người chơi tự quyết mọi thao tác |
 | **Thành công** | Phát hiện kết thúc trận ≤ 2 tick | – | – |
 | **Thất bại** | `STATE_STALE` (không đổi sau `monitoring.stale_state_seconds`) → RECOVERING; `ILLEGAL_TRANSITION` → RECOVERING | Tương tự L | Frame lỗi → TRANSIENT retry (capture mở lại với backoff, log thưa); stale/`NO_VALID_STATE` → cảnh báo + ẩn gợi ý; transition lạ → `OBSERVE_RESYNC` |
 

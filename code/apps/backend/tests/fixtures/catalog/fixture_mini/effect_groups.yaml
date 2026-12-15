@@ -1,0 +1,2 @@
+effect_groups:
+  - {id: attack_speed, item_ids: [i_rage, i_shiv]}

@@ -1,0 +1,11 @@
+traits:
+  - id: t_grove
+    breakpoints:
+      - {count: 2, multiplier: 1.5}
+      - {count: 3, multiplier: 2.0}
+  - id: t_spark
+    breakpoints:
+      - {count: 2, multiplier: 1.2}
+  - id: t_stone
+    breakpoints:
+      - {count: 1, multiplier: 1.1}

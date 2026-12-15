@@ -9,7 +9,7 @@ flowchart LR
   P2 --> P3[P3 Scenario + Decision modules]
   P3 --> P4[P4 Action Controller + tự động hoá 20 trận trên simulator + dashboard i18n vi]
   P4 --> P5[P5 Replay + Recognition lai + clip_recorder + training]
-  P5 --> P6[P6 Live Advisor + Overlay - cổng OQ-11 là blocker]
+  P5 --> P6[P6 Live Advisor + Overlay window - chỉ A/B personal_local]
   P6 --> P7[P7 Reporting đầy đủ + hardening]
 ```
 
@@ -20,12 +20,12 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 | Phase | Tên | Module chính | Milestone | Size |
 |---|---|---|---|---|
 | P0 | Skeleton, config, logging, safety nền, **policy_profile + FeaturePolicy** | `shared`, `config`, `app_logging`, `safety_guard` (lõi + FeaturePolicy), CI | M0 – Repo xanh, import-linter + safety scaffold + bảng profile×cờ chạy (backend, `fixture_mini`) | M |
-| P1 | Data Catalog giàu (R-09) + Simulator | `data_catalog` (recipes, alias, round_schedule, lớp mùa cũ), `simulator` (carousel/item-select) | M1 – Simulator chạy 1 trận bằng script (hành động tay) | L |
+| P1 | Data Catalog giàu (R-09) + Simulator | `data_catalog` (recipes, alias, round_schedule, lớp mùa cũ), `simulator` (carousel/item-select); **sau P1:** `meta_sync` static Data Dragon (D-6) | M1 – Simulator chạy 1 trận bằng script (hành động tay) | L |
 | P2 | State machine + Session | `session_manager`, `reporting` (Repository), `api` (tối thiểu) | M2 – Phiên N trận với "quyết định rỗng", STOP chạy | M |
 | P3 | Scenario + Decision | `gameplay_scenario`, `item_management`, `resource_management`, `augment_selection` | M3 – Decision đạt coverage; bảng test xanh | L |
 | P4 | Action Controller + tự động hoá simulator | `action_controller` (feature gate), `bootstrap` (sim), dashboard cơ bản + i18n `vi.json` | **M4 – 20 trận tự động trên simulator (E-01)** | M |
-| P5 | Replay + Recognition lai | `adapters_replay`, `game_state_recognition` (hybrid, ScanScheduler, InferenceWorker), `clip_recorder`, tool nhãn, `benchmark`, training 2 bước | M5 – Báo cáo accuracy theo `quality.accuracy.*` + weak rate | L |
-| P6 | Live Advisor + Overlay (**blocker: cổng OQ-11**) | `adapters_live_advisor`, `window_locator`, `advisor_output`, overlay `window` (+ tuỳ chọn Overwolf/GEP `adapters_gep`), `game_config_tool` (tuỳ chọn), guard G-01…G-16 | **M6 – Live read-only chạy ở `personal_local` (quan sát + hậu trận); gợi ý realtime chỉ với `riot_approved`; S-01…S-14, S-16…S-22 xanh** | L |
+| P5 | Replay + Recognition lai | `adapters_replay`, `game_state_recognition` (hybrid, ScanScheduler, InferenceWorker), `clip_recorder`, tool nhãn, `benchmark`, training 2 bước; **trước P6:** `meta_sync` aggregator TFT API (D-6) | M5 – Báo cáo accuracy theo `quality.accuracy.*` + weak rate | L |
+| P6 | Live Advisor + Overlay `window` (**chỉ nhóm A/B**, D-5/D-6) | `adapters_live_advisor`, `window_locator`, `advisor_output`, overlay `window`, guard G-01…G-19; `augment_stats_static` (A, mặc định tắt); Overwolf/GEP/`game_config_tool` giữ tắt | **M6 – Live read-only `personal_local`: A/B; G-17…G-19 + S-23…S-26; không gợi ý realtime** | L |
 | P7 | Reporting + hardening | `reporting` (Generator + timeline), health/crash log, failure-injection, perf, privacy | M7 – Nghiệm thu AT-1…AT-7 | M |
 
 ## P0 – Skeleton, config, logging, safety nền
@@ -49,6 +49,15 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 | `SimulatorAdapter` | `startMatch`, `observe` (`GameState`), `execute` (`ActionResult`) |
 **Acceptance**: script (không quyết định) chạy 1 trận hoàn chỉnh bằng hành động tay; invariant test; determinism theo seed; `GameState` hợp lệ schema ở mọi tick; unit coverage ≥ 85% simulator.
 **Phụ thuộc**: P0.
+**P1 phạm vi dữ liệu:** chỉ `fixture_mini` — **không** triển khai `meta_sync` trong P1 (đã chốt).
+
+### `meta_sync` – phase đã chốt (D-6, 16/12/2026)
+
+| Luồng | Phase | Lý do |
+|---|---|---|
+| Static catalog sync (Data Dragon) | **Ngay sau P1** (P1b / đầu P2 track) | Schema catalog từ `fixture_mini` ổn định trước; parser Set 19.1+ đọc tài liệu Riot trước khi code |
+| Meta stats aggregator (TFT API) | **Trước P6** (sau static sync ổn) | Snapshot cho nhóm A / `augment_stats_static`; Live khoá snapshot khi bắt đầu trận |
+| Overlay `augment_stats_static` + guard G-17…G-19 | **P6** (enum/schema lúc đó; mặc định tắt; chỉ bật khi `policy_review` §6 có ngày) | Meta tĩnh đã khoá; S-23…S-26 viết cùng P6 |
 
 ## P2 – State machine + Session
 | Module | Task |
@@ -96,24 +105,22 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 **Acceptance (M5)**: dataset ≥ 500 frame có nhãn; NFR-05 đạt hoặc có báo cáo khoảng cách + kế hoạch; B-03, B-04; I-03, I-04; F-06, F-14; test "không đoán".
 **Phụ thuộc**: P4 (SUGGEST_ONLY, Decision), P2 (observe).
 
-## P6 – Live Advisor + Overlay (blocker: cổng OQ-11)
+## P6 – Live Advisor + Overlay (chỉ A/B, D-5)
 
-> **Cổng bắt buộc trước P6** (SAFETY §2.3): chủ dự án đọc chính sách Riot hiện hành và ghi `docs/policy_review.md`; nếu muốn nhóm tính năng realtime → cần xác nhận bằng văn bản (`riot_approved`); nếu dùng Overwolf/GEP → thêm `overwolf_approval_ref`. Chưa qua cổng ⇒ P6 chỉ làm trên **replay**.
+> **Điều kiện trước khi bật Live trên game thật** (SAFETY §2.3): `docs/policy_review.md` có **ngày kiểm chứng** do chủ dự án điền **và** `safety.riot_policy_acknowledged=true`. Chưa đủ ⇒ chỉ replay / FakeCapture. **Không** xây gợi ý realtime (nhóm C) trên live; không kế hoạch `riot_approved` / Overwolf cho sản phẩm live hiện tại.
 
 | Module | Task |
 |---|---|
-| `adapters_live_advisor` | Capture chỉ-đọc (`mss` theo vùng/`ScanPlan`), queue drop-oldest, mở lại có backoff + log thưa; **allowlist** imports |
+| `adapters_live_advisor` | Capture chỉ-đọc (`mss` theo vùng/`ScanPlan`), queue drop-oldest, mở lại có backoff + log thưa; **allowlist** imports; không `execute`/`start_match` |
 | `window_locator` | 4 hàm đọc, DPI/monitor/borderless (R-15; OQ-18) |
-| `advisor_output` | Targets, TTL, thay thế, max_visible; `message_key` + i18n; SURRENDER → NOTICE `milestone_notice` (qua feature gate) |
-| overlay (`code/apps/overlay`) | Backend `window` (mặc định): top-level, click-through, **loại khỏi capture**, borderless, `contextIsolation` (R-07, R-16); banner "chỉ-đọc" + `policy_profile` |
-| overlay Overwolf (`code/apps/overlay_overwolf`, **tuỳ chọn**) | Backend `overwolf` chỉ khi V-24 thoả (`overwolf_approval_ref`); chỉ API cửa sổ overlay + GEP đọc; S-22 |
-| `adapters_gep` (**tuỳ chọn**, OQ-02b) | `GepStateSource` chỉ đọc qua `/ws/ingest/gep`; `hybrid` ghép vision (V-25) |
-| `game_config_tool` (**tuỳ chọn**, OQ-19) | `tft-gamecfg apply/restore/status` — chỉ khi game tắt, sao lưu, xác nhận, log, khôi phục (S-21) |
-| `safety_guard` | `assertStartup` đầy đủ G-01…G-16; `riot_policy_acknowledged`; `FeaturePolicy` đầy đủ |
-| `api` | `/ws/advisor`, `/ws/state` (health/warning), `/ws/ingest/gep` (nếu bật) |
-| `bootstrap` | Nhánh `live_advisor` (không nạp `simulator`, không dựng feature tắt) |
-**Acceptance (M6)**: I-05 (profile giả lập), I-11, I-16, I-17; B-05, B-07; **S-01…S-14 và S-16…S-22 xanh**, S-15 hoàn tất; chạy demo bằng video phát lại; ở `personal_local` trên game thật chỉ quan sát/ghi; kiểm chứng chính sách Riot được ghi ngày (SAFETY §2) **trước** khi thử trên game thật.
-**Phụ thuộc**: P5; **cổng OQ-11**.
+| `advisor_output` | Targets log/dashboard/overlay cho **A/B** (tham chiếu tĩnh, hậu trận); `message_key` + i18n; **không** publish gợi ý nhóm C trên live |
+| overlay (`code/apps/overlay`) | Backend `window`: top-level, click-through, **loại khỏi capture**, borderless, `contextIsolation` (R-07, R-16); banner "chỉ-đọc" + `policy_profile` |
+| overlay Overwolf / `adapters_gep` / `game_config_tool` | **Ngoài kế hoạch sản phẩm live (D-5)** — giữ stub/tắt; không bật trong P6 |
+| `safety_guard` | `assertStartup` đầy đủ G-01…G-16; trên live **mọi** cờ C = false bất kể profile (G-13 / D-5) |
+| `api` | `/ws/advisor`, `/ws/state` (health/warning) — không ingest GEP |
+| `bootstrap` | Nhánh `live_advisor` (không nạp `simulator`, không dựng feature C) |
+**Acceptance (M6)**: I-05, I-11 (không Suggestion nhóm C), I-16, I-17; B-05, B-07; **S-01…S-14 và S-16…S-22 xanh**, S-15 hoàn tất; demo replay/FakeCapture; trên game thật (sau khi điền ngày `policy_review`) chỉ quan sát + A/B.
+**Phụ thuộc**: P5; điều kiện `policy_review` ngày + `riot_policy_acknowledged`.
 
 ## P7 – Reporting đầy đủ + hardening
 | Module | Task |
@@ -132,7 +139,7 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 |---|---|---|
 | Thiếu dataset có nhãn / công sức gán nhãn lớn | P5 | Bắt đầu dataset nhỏ sớm; công cụ nhãn tối giản; ưu tiên trường quan trọng (gold, shop, augment) |
 | Độ chính xác OCR không đạt mục tiêu | P5 | Template+NCC cho số/icon; classifier nhỏ ONNX theo R-10; đổi engine; hạ mục tiêu (`quality.accuracy.*`) có ghi nhận |
-| Chính sách Riot không cho phép gợi ý | P6 | `policy_profile` mặc định `study_only`; nhóm C tắt; cổng OQ-11 là blocker; Live Advisor có thể chỉ quan sát/hậu trận, dự án vẫn có giá trị (simulator + replay) |
+| Chính sách Riot không cho phép gợi ý realtime | P6 | Live chỉ A/B (D-5); nhóm C không xây trên live; điều kiện `policy_review` ngày + `riot_policy_acknowledged`; simulator + replay vẫn có giá trị |
 | Phê duyệt Overwolf / điều khoản chậm hoặc bị từ chối | P6 | Backend `window` là mặc định; Overwolf/GEP chỉ tuỳ chọn |
 | Sửa `game.cfg` bị coi vi phạm điều khoản | P6 | `game_config_tool` tuỳ chọn, tắt mặc định; OQ-19; người chơi có thể tự đổi borderless |
 | Simulator quá khác game thật khiến kết luận khả thi sai | P1 | Ghi rõ đơn giản hoá (SYSTEM_ARCH §7); không suy diễn kết quả sang game thật |

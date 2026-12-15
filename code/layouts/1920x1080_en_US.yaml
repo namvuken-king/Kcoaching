@@ -1,7 +1,42 @@
-# Layout stub so V-15 can resolve the default profile path.
-# Region coordinates are added in P5. TODO(OQ-06): 1920x1080 / en_US is the sample.
-schema_version: 2
-resolution: "1920x1080"
-language: en_US
-normalized_size: "1920x1080"
-regions: {}
+# Illustrative 1080p layout. TODO(OQ-06): these rects are not measured on a real client.
+# Runtime scales by frame_height / normalized_height. Core cards use center + dx_h
+# (fraction of height from the horizontal center) instead of a hardcoded pixel.
+normalized_width: 1920
+normalized_height: 1080
+template_size: 12
+digit_count: 10
+digit_prefix: digit_
+empty_template: empty
+stage_from_level:
+  "5": "2-1"
+  "6": "3-1"
+  "8": "4-1"
+groups:
+  phase: [LOBBY, LOADING, PLANNING, AUGMENT_SELECT, COMBAT, CAROUSEL, GAME_OVER, UNKNOWN]
+  flag: [flag_on, flag_off]
+regions:
+  gold: {x: 1500, y: 24, w: 36, h: 12, kind: digits, cells: 3}
+  hp: {x: 1600, y: 24, w: 36, h: 12, kind: digits, cells: 3}
+  level: {x: 1700, y: 24, w: 24, h: 12, kind: digits, cells: 2}
+  stage: {x: 1800, y: 24, w: 24, h: 12, kind: stage, cells: 2}
+  phase: {x: 40, y: 80, w: 12, h: 12, kind: icon, group: phase}
+  spectating: {x: 64, y: 80, w: 12, h: 12, kind: icon, group: flag}
+  shop_0: {x: 700, y: 900, w: 12, h: 12, kind: icon, group: champion}
+  shop_1: {x: 760, y: 900, w: 12, h: 12, kind: icon, group: champion}
+  shop_2: {x: 820, y: 900, w: 12, h: 12, kind: icon, group: champion}
+  shop_3: {x: 880, y: 900, w: 12, h: 12, kind: icon, group: champion}
+  shop_4: {x: 940, y: 900, w: 12, h: 12, kind: icon, group: champion}
+  board_A1: {x: 700, y: 400, w: 12, h: 12, kind: icon, group: champion}
+  board_B1: {x: 700, y: 460, w: 12, h: 12, kind: icon, group: champion}
+  board_C4: {x: 880, y: 520, w: 12, h: 12, kind: icon, group: champion}
+  bench_0: {x: 600, y: 800, w: 12, h: 12, kind: icon, group: champion}
+  bench_1: {x: 640, y: 800, w: 12, h: 12, kind: icon, group: champion}
+  bench_2: {x: 680, y: 800, w: 12, h: 12, kind: icon, group: champion}
+  augment_0: {y: 200, w: 12, h: 12, kind: icon, group: augment, center: true, dx_h: -0.12}
+  augment_1: {y: 200, w: 12, h: 12, kind: icon, group: augment, center: true, dx_h: 0.0}
+  augment_2: {y: 200, w: 12, h: 12, kind: icon, group: augment, center: true, dx_h: 0.12}
+  carousel_0: {x: 400, y: 500, w: 12, h: 12, kind: icon, group: champion}
+  item_choice_0: {x: 1000, y: 500, w: 12, h: 12, kind: icon, group: item}
+  item_choice_1: {x: 1040, y: 500, w: 12, h: 12, kind: icon, group: item}
+  item_0: {x: 1200, y: 700, w: 12, h: 12, kind: icon, group: item}
+  player_name: {x: 40, y: 24, w: 120, h: 12, kind: mask}

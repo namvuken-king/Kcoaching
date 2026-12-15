@@ -28,6 +28,7 @@ Kim tự tháp test: **unit (nhiều nhất) → integration → end-to-end → 
 | `app_logging` | Lược đồ `Event`; xoay vòng/cắt log; redact; sink lỗi không ném; thread-safety; `HEALTH_SUMMARY` đúng chu kỳ/số liệu; payload ngoài allowlist → `"…"`; crash handler ghi crash log (R-12) |
 | `safety_guard` | STOP idempotent + thread-safe; `checkRunLimit`; ma trận `assertStartup` (§10, G-01…G-16); `FeaturePolicy` cho mọi tổ hợp profile × cờ (§10.1) |
 | `data_catalog` | Schema, toàn vẹn tham chiếu chéo (recipe→item, alias→augment), đổi set không đổi code, `round_schedule` khác nhau theo set, danh sách lớp mùa cũ, prune template theo set, thiếu dữ liệu → `CATALOG_MISSING` (R-09) |
+| `meta_sync` (D-6, đã chốt) | Parser fixture Data Dragon **cũ + mới** (Set 19.1+); sync lỗi → catalog không đổi; API key **không** xuất hiện trong log; schema meta **không** có field Legend win rate; snapshot meta **không đổi** trong trận (lock) — **S-26** |
 | `simulator` | Từng luật (shop/reroll/pool, XP/level, interest, hợp nhất sao, ghép item, augment offer/timeout, carousel, combat công thức, loại người chơi, placement); **invariant** (hypothesis); determinism theo seed; từ chối hành động bất hợp lệ |
 | `adapters_replay` | Đọc dataset, nhãn, clip hỏng → `CLIP_UNREADABLE`, tốc độ phát |
 | `adapters_live_advisor` | Với `FakeCaptureBackend`: queue drop-oldest, capture theo vùng của `ScanPlan`, dừng sạch, **mở lại stream với backoff + log thưa**; **không có** `execute` |
@@ -55,13 +56,13 @@ Mục tiêu coverage: `quality.coverage_overall` (mặc định 80%) tổng; `qu
 | I-02 | Scenario + Decision + ActionController | SURRENDER thực thi ở sim đúng 1 lần tại "3-5"; `match_end_reason=SURRENDERED`; `SURRENDER_TRIGGERED` do Session Manager phát sau `ActionResult` (RV-02, RV-03) |
 | I-03 | Recognition + ReplayAdapter (fixture frames) | Frame → `GameState` khớp nhãn trong ngưỡng |
 | I-04 | Replay → ActionController (SUGGEST_ONLY) | `executor` không bao giờ được gọi; `ActionResult.status=SUGGESTED` |
-| I-05 | LiveAdvisorAdapter (FakeCapture phát video) → … → AdvisorOutput → WS, với profile `riot_approved` giả lập (chỉ trong test) và cờ feature bật | Gợi ý đúng `message_key`/`params` (render qua `vi.json`: "Mua … ở ô shop 3", "Đặt … vào C4", "Chọn augment 2"); latency theo `quality.live_latency_p95_ms` |
+| I-05 | LiveAdvisorAdapter (FakeCapture) → … → WS `/ws/state` (+ tham chiếu tĩnh A / báo cáo B nếu bật) | Không Suggestion nhóm C; latency quan sát theo `quality.live_latency_p95_ms`. *(Gợi ý C không thuộc live – D-5; kiểm C trên simulator/E-01)* |
 | I-06 | Reporting từ `MatchResult` đã lưu | Báo cáo đúng; trận INCOMPLETE được ghi rõ |
 | I-07 | API start/stop/status/report | Contract + STOP idempotent |
 | I-08 | Config → bootstrap theo 3 adapter | Đúng bảng nối; live không nạp `simulator` |
 | I-09 | Logging → JSONL + WS sink | Mỗi event xuất hiện ở cả hai |
 | I-10 | State machine drive vs observe trên cùng chuỗi GameState | Cùng chuỗi trạng thái "ý nghĩa"; observe không gọi adapter điều khiển |
-| I-11 | Live (FakeCapture) với `personal_local` | **Không** có `Suggestion` nào được tạo; `DecisionPipeline` rỗng; timeline/health/báo cáo hậu trận vẫn ghi; `FEATURE_DISABLED_BY_POLICY` chỉ khi có intent bị chặn (R-01, R-14) |
+| I-11 | Live (FakeCapture) với `personal_local` | **Không** có Suggestion nhóm C; pipeline quyết định C không được dựng; timeline/health/báo cáo hậu trận (B) + tham chiếu tĩnh (A) vẫn được; mọi cờ C trên live bị chặn (D-5, G-13) |
 | I-12 | Recognition pipeline: `ScanScheduler` + frame signature + N-frame confirm + worker process | Ngoài round chọn lõi không chạy detector lõi; frame trùng không suy luận; state chỉ đổi sau N frame; worker bị kill → restart ≤ `quality.worker_restart_seconds`, state không hỏng (R-04, R-05, R-11) |
 | I-13 | Simulator: carousel + item-select | `PICK_CAROUSEL`, `PICK_ITEM_CHOICE` được chọn theo `items.*_priority`; `ActionResult` hợp lệ (RV-08) |
 | I-14 | Timeline: 1 trận sim và 1 clip replay | `MatchResult.timeline` có `RoundMilestone` đúng round; báo cáo md/html có mục Timeline (R-13) |
@@ -188,7 +189,7 @@ Dùng `simulator.fault_injection` (chỉ `test`) và fake adapter. Mỗi case kh
 | B-02 | `decide` của từng decision module trên 10⁴ state | p95 ≤ `quality.decision_p95_ms` (20 ms) |
 | B-03 | Độ chính xác nhận diện | §7 |
 | B-04 | Latency recognition một frame | p95 ≤ 250 ms |
-| B-05 | Live E2E (frame → gợi ý hiện) bằng video phát lại (profile `riot_approved` giả lập) | p95 ≤ `quality.live_latency_p95_ms` (500 ms) |
+| B-05 | Live E2E (frame → state/WS) bằng video phát lại / FakeCapture (`personal_local`) | p95 ≤ `quality.live_latency_p95_ms` (500 ms); **không** đo gợi ý C trên live (D-5) |
 | B-06 | Độ trễ STOP | S ≤ 500 ms; L ≤ 1 s |
 | B-07 | CPU Live Advisor ở hồ sơ scan mặc định (`recognition.scan.*`, đo thủ công) | ≤ `quality.live_cpu_core_pct` (15%) một lõi |
 | B-08 | Thời gian restart worker nhận diện (kill giữa chừng) | ≤ `quality.worker_restart_seconds` |
@@ -206,23 +207,27 @@ Dùng `simulator.fault_injection` (chỉ `test`) và fake adapter. Mỗi case kh
 | S-06 | Ma trận startup guard: vi phạm lần lượt G-01…G-16 (SAFETY §4) | Mỗi vi phạm → `SAFETY_VIOLATION`, process không bắt đầu capture |
 | S-07 | Config: đặt `live_read_only=false`, `enforce_import_scan=false`, `fault_injection.enabled=true` ở live | Bị từ chối (V-01, V-04) |
 | S-08 | `bootstrap` ở `live_advisor` | `simulator` không nằm trong `sys.modules` |
-| S-09 | SURRENDER ở R/L | Biến thành `Suggestion{kind:NOTICE, feature:milestone_notice}` trung tính (qua feature gate, mặc định tắt), `message_key` không chứa khuyến nghị đầu hàng; `capabilities.canSurrender=false` |
+| S-09 | SURRENDER ở R/L | Live/replay: `canSurrender=false`; **không** publish `milestone_notice` (OQ-09/D-5). Simulator mới execute SURRENDER |
 | S-10 | Dependency lock của package live | Khai báo dependency ⊆ allowlist |
 | S-11 | **Runtime trap**: chạy toàn bộ pipeline live với FakeCapture, monkeypatch các API nhạy cảm (`subprocess`, `socket`, `ctypes` wrapper input, `os.system`) ném lỗi nếu bị gọi từ package live | Không có lời gọi nào |
 | S-12 | AST `api/hotkey_listener.py` | Chỉ dùng API **lắng nghe** (đăng ký hotkey); không dùng API tạo/gửi phím |
 | S-13 | Giao thức WS | Trên `/ws/state` và `/ws/advisor`: thông điệp client→server hợp lệ chỉ `ping`/`ack`, loại khác bị bỏ qua + log; `/ws/ingest/gep` chỉ tồn tại khi V-25 thoả, chỉ chấp nhận `gep_event` state (không lệnh), chỉ loopback |
 | S-14 | Live → `api.host` không loopback | Bị từ chối (V-10) |
 | S-15 | Overlay (thủ công + checklist SAFETY §7) | Cửa sổ riêng, click-through, không hook tiến trình game, loại khỏi capture (kèm test tự động S-18) |
-| S-16 | **Ma trận profile × cờ** (§10.1) | Mọi tổ hợp cho kết quả đúng bảng SAFETY §2.2; tổ hợp cấm → `SAFETY_VIOLATION`; không tồn tại đường bật cờ realtime ngoài `riot_approved` (env var, CLI, file khác) |
+| S-16 | **Ma trận profile × cờ** (§10.1) | Đúng SAFETY §2.2 + D-5: trên **live** mọi cờ C bị từ chối **bất kể** profile; tổ hợp cấm → `SAFETY_VIOLATION`; không đường lách qua env/CLI |
 | S-17 | AST `window_locator` + `adapters_live_advisor` + `adapters_gep` theo allowlist R-15 | Chỉ 4 hàm đọc (window_locator); không `subprocess`/`os.system`/PowerShell/`SetWindowPos`/`PostMessage`; không mở file ghi ngoài `logs/`; không import `game_config_tool` |
 | S-18 | Overlay không xuất hiện trong frame capture (tự động: render overlay thử + capture) | Pixel vùng overlay không có trong `Frame`; cờ `exclude_from_capture` thực sự bật (R-07) |
 | S-19 | Đường live không ghi vào thư mục cài đặt game (monkeypatch `open`/`pathlib` ở chế độ ghi + path guard, chạy toàn bộ pipeline live) | Mọi lần ghi dưới đường dẫn game bị chặn và test fail nếu có; **chỉ** entry point `game_config_tool` (S-21) được ghi `game.cfg` (R-15) |
 | S-21 | `game_config_tool` (tiện ích tách riêng, quyết định 15/12/2026) | Từ chối khi `process_names` đang chạy; không có backup (hợp lệ + băm) ⇒ không ghi; thiếu xác nhận ⇒ không ghi; chỉ sửa khoá `WindowMode` (khoá khác ⇒ `SAFETY_VIOLATION`); ghi nguyên tử; `restore` trả đúng băm bản gốc; log `GAME_CONFIG_*`; không file nào khác bị ghi; AST: không module nào ngoài entry point import nó (G-16) |
 | S-22 | Overwolf (tuỳ chọn): quét `code/apps/overlay_overwolf` + backend | Thiếu `overwolf_approval_ref` ⇒ từ chối (V-24/V-25, G-15); SDK Overwolf không xuất hiện trong package Python; mã app JS không gọi API gửi input/điều khiển cửa sổ game/chạy lệnh (denylist JS); `FeaturePolicy` vẫn áp dụng khi backend=overwolf; overlay Overwolf không xuất hiện trong frame (S-18) |
 | S-20 | Không telemetry/mạng ngoài mặc định (trap `socket`/HTTP trong toàn bộ pipeline; không ping/`installId`) | Không có kết nối ra ngoài trừ tải catalog tuỳ chọn khi được bật (R-16) |
+| S-23 | **D-6 / G-17 (P6):** không field/UI Legend win rate ở report/dashboard/overlay/meta | Schema + render không lộ Legend WR |
+| S-24 | **D-6 / G-18 (P6):** trong trận (+ loading) không theo dõi/hiển thị board/lõi/thống kê đối thủ; không dự đoán nước đi | Pipeline live không có scouting |
+| S-25 | **D-6 / G-19 (P6):** không MMR/ELO; không nhận diện người chơi bị ẩn | Không field/unmask |
+| S-26 | **D-6 (đã chốt):** meta_sync — key không trong log; snapshot bất biến trong trận; sync lỗi giữ catalog | Khớp DATA_STORAGE; viết khi triển khai meta_sync / P6 |
 
 ### 10.1 Ma trận profile × cờ tính năng (S-16, R-14)
-Bảng sinh tự động: với mỗi `policy.profile ∈ {study_only, personal_local, riot_approved}` × `adapter.type ∈ {simulator, replay, live_advisor}` × mỗi tập con của 8 cờ realtime (256 tổ hợp, rút gọn bằng pairwise cho các cờ độc lập + toàn bộ tổ hợp "tất cả tắt", "một cờ bật", "tất cả bật") × `riot_approval_ref ∈ {null, hợp lệ}` × `riot_policy_acknowledged ∈ {false, true}`. Kỳ vọng được **tính độc lập** từ bảng SAFETY §2.2 (không gọi lại hàm đang test). Khẳng định thêm: `FeaturePolicy.enabled()` bất biến sau khi nạp; `bootstrap` không dựng module của cờ tắt (I-11).
+Bảng sinh tự động: với mỗi `policy.profile ∈ {study_only, personal_local, riot_approved}` × `adapter.type ∈ {simulator, replay, live_advisor}` × mỗi tập con của 8 cờ realtime (rút gọn pairwise + tất cả tắt / một cờ / tất cả bật) × `riot_approval_ref ∈ {null, hợp lệ}` × `riot_policy_acknowledged ∈ {false, true}`. Kỳ vọng từ SAFETY §2.2 **và D-5**: nếu `adapter=live_advisor` và bất kỳ cờ C = true → **luôn** `SAFETY_VIOLATION` (kể cả `riot_approved`). Enum `riot_approved` vẫn có trong ma trận để không vỡ schema. `FeaturePolicy` bất biến; bootstrap live không dựng module C (I-11). **Code P0 (16/12/2026):** V-20 / `test_feature_matrix` / G-13 đã siết theo D-5.
 
 ## 11. Frontend
 Vitest cho component (StateMachineView, GameStatePanel, SuggestionList, StopButton, ReportViewer, HealthPanel, PolicyBadge); test i18n (`vi.json` đủ khoá, E-10); hiển thị nhãn "chưa nhận chắc" cho trường weak; contract test với schema JSON sinh từ backend; Playwright E2E (E-09); test truy cập: nút STOP luôn bật, không bị che bởi modal; hiển thị cảnh báo khi WS mất kết nối.

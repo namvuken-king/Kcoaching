@@ -1,0 +1,3 @@
+recipes:
+  - {components: [i_bow, i_rod], result: i_rage}
+  - {components: [i_bow, i_tear], result: i_shiv}

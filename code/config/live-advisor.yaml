@@ -4,7 +4,7 @@ safety:
   live_read_only: true
   enforce_import_scan: true
   stop_latency_budget_ms: 1000
-  # TODO(OQ-11): operator sets true only after the Riot policy review is recorded.
+  # Operator sets true only after docs/policy_review.md has a filled verification date (OQ-11 / D-5).
   riot_policy_acknowledged: false
 policy: {profile: personal_local}
 advisor: {features: {static_reference: true, post_game_report: true}}

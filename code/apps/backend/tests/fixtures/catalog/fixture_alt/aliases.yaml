@@ -1,0 +1,3 @@
+tft_set: fixture_alt
+aliases:
+  - {alias: aug_gold_alt, augment_id: aug_gold, lang: en}

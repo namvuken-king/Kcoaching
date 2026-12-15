@@ -71,6 +71,7 @@ class ReplayConfig(ApiModel):
     dataset_dir: str = Field(min_length=1)
     speed: float = Field(gt=0)
     require_labels: bool
+    playback: Literal["frames", "labeled_state"]
 
 
 class AccuracyConfig(ApiModel):

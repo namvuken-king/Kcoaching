@@ -1217,12 +1217,21 @@
         "require_labels": {
           "title": "Require Labels",
           "type": "boolean"
+        },
+        "playback": {
+          "enum": [
+            "frames",
+            "labeled_state"
+          ],
+          "title": "Playback",
+          "type": "string"
         }
       },
       "required": [
         "dataset_dir",
         "speed",
-        "require_labels"
+        "require_labels",
+        "playback"
       ],
       "title": "ReplayConfig",
       "type": "object"

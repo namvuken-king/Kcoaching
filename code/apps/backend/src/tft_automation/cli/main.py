@@ -25,6 +25,14 @@ def main(
         out.write(f"tft_automation {PACKAGE_VERSION}\n")
         out.write(f"schema_version={SCHEMA_VERSION}\n")
         return 0
+    if args.command == "label":
+        from tft_automation.cli.label_frames import main as label_main
+
+        return label_main(args.rest)
+    if args.command == "benchmark-replay":
+        from tft_automation.cli.benchmark_replay import main as bench_main
+
+        return bench_main(args.rest)
     try:
         overrides = _sets(args.set)
         loaded = load_config(args.env, config_dir=args.config_dir, overrides=overrides or None)
@@ -47,6 +55,10 @@ def _parser() -> argparse.ArgumentParser:
     config.add_argument("--env", required=True)
     config.add_argument("--config-dir", type=Path)
     config.add_argument("--set", action="append", default=[])
+    label = commands.add_parser("label")
+    label.add_argument("rest", nargs=argparse.REMAINDER)
+    bench = commands.add_parser("benchmark-replay")
+    bench.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 

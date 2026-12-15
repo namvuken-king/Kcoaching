@@ -1,0 +1,18 @@
+{
+  "dataset": "fixture_mini_frames",
+  "split": "test",
+  "dataset_kind": "synthetic",
+  "frames": 24,
+  "accuracy": {
+    "stage_round": 1.0,
+    "gold_hp_level": 1.0,
+    "shop_champion": 1.0,
+    "augment_name": 1.0,
+    "board_position": 1.0,
+    "item": 1.0,
+    "phase": 1.0
+  },
+  "weak_rate": 0.0,
+  "nfr05_met": false,
+  "note": "Synthetic mini set. NFR-05 is not met. TODO(OQ-06)."
+}

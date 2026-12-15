@@ -37,7 +37,7 @@ class DecisionResult(ApiModel):
 class ScenarioDirective(ApiModel):
     """Effective rules for one stage. Item, augment, and board bags are scenario data.
 
-    TODO(OQ-03): replace the bags with the scenario schema in P3.
+    Economy strategy that is not on EconomyRules is carried in DecisionParams.values.
     """
 
     stage: str
@@ -51,7 +51,7 @@ class ScenarioDirective(ApiModel):
 
 
 class DecisionParams(ApiModel):
-    """TODO(OQ-03): scenario parameters stay a bag until the scenario schema exists."""
+    """Scenario parameters for decision modules. They do not import the scenario package."""
 
     values: dict[str, Any] = Field(default_factory=dict)
 

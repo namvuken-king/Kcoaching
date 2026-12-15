@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "tft_set": "fixture_mini",
+  "box_channels": 4,
+  "output_channels": 9,
+  "classes": [
+    "c_bramble",
+    "c_moss",
+    "c_flint",
+    "i_rod",
+    "aug_gold"
+  ]
+}

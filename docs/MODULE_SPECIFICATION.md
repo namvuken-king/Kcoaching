@@ -20,6 +20,7 @@ Chữ ký dùng **ký hiệu kiểu kiểu-TypeScript, trung lập ngôn ngữ**
 | Safety Guard (+ `FeaturePolicy`) | `safety_guard` | `safety_guard` | **Đã xác nhận (RV-05)** |
 | Config | `config` | `config` | **Đã xác nhận** |
 | Data Catalog | `data_catalog` | `data_catalog` | **Đã xác nhận** |
+| Meta Sync | `meta_sync` | `meta_sync` | **Đã chốt (D-6)** — code sau P1 (static) / trước P6 (aggregator) |
 | Adapters: Simulator (+ `SimulatorAdapter`) | `simulator` | `simulator` | **Đã xác nhận** |
 | Adapters: ReplayAdapter | `adapters_replay` | `adapters/replay` | **Đã xác nhận** |
 | Adapters: LiveAdvisorAdapter | `adapters_live_advisor` | `adapters/live_advisor` | **Đã xác nhận** |
@@ -165,7 +166,7 @@ interface ScenarioDirective {
 
 ## 5. Item Management (`item_management`) – PURE
 
-**Trách nhiệm**: quyết định `EQUIP_ITEM`, `PICK_CAROUSEL` (chọn item/tướng ở carousel), `PICK_ITEM_CHOICE` (chọn 1 trong nhiều item ở vòng item-select). Không thực thi. *(Gán carousel/item-select cho module này: ĐỀ XUẤT – OQ-15.)*
+**Trách nhiệm**: quyết định `EQUIP_ITEM`, `PICK_CAROUSEL` (chọn item/tướng ở carousel), `PICK_ITEM_CHOICE` (chọn 1 trong nhiều item ở vòng item-select). Không thực thi. *(Carousel/item-select gắn module này trên **simulator**; **Live không** có gợi ý carousel/item realtime – OQ-15 / D-5.)*
 
 ```ts
 class ItemManagement implements DecisionModule { id = "item_management";
@@ -200,7 +201,7 @@ Thứ tự ưu tiên (trong một lần `decide`, ĐỀ XUẤT – OQ-03):
 
 Ràng buộc cứng: tổng chi phí intent trong một lần `decide` ≤ `state.gold`; không vượt `board.fill_max_actions_per_round`; không `BUY_CHAMPION` nếu bench đầy mà không có intent `SELL_CHAMPION`/`PLACE_UNIT` giải phóng.
 
-- **Phụ thuộc**: `shared`. **Lỗi**: như Item Management; thiếu dữ liệu hoặc trường `weak` (vàng/level/shop chưa chắc) → `NOOP FIELD_WEAK` + Diagnostic, **không** ước lượng. Khi `spectating=true` không sinh intent. `PLACE_UNIT` vẫn thuộc module này (OQ-10); gợi ý `PLACE_UNIT` ở Live thuộc feature `board_hint` (ĐỀ XUẤT – OQ-15).
+- **Phụ thuộc**: `shared`. **Lỗi**: như Item Management; thiếu dữ liệu hoặc trường `weak` (vàng/level/shop chưa chắc) → `NOOP FIELD_WEAK` + Diagnostic, **không** ước lượng. Khi `spectating=true` không sinh intent. `PLACE_UNIT` vẫn thuộc module này (OQ-10). Gợi ý `PLACE_UNIT` / `board_hint` **chỉ simulator** — **không** trên live (OQ-15 / D-5).
 - **Config (scenario file)**: `economy.min_gold_reserve`, `economy.interest_breakpoints`, `economy.level_up_rules`, `economy.roll_rules`, `economy.sell_when_bench_full`, `economy.fill_board_fallback`, `board.placement_priority`, `board.formation`, `board.fill_max_actions_per_round`.
 - **Test**: bảng (stage × gold × level × board) → intents mong đợi; property: `Σcost ≤ gold`, không âm; không roll khi dưới `min_gold_reserve`; fuzz `GameState` (hypothesis) không crash.
 
@@ -247,7 +248,7 @@ class ActionController {
 Pipeline `submit`: (1) `gate.isStopped()` → CANCELLED toàn bộ; (2) **loại xung đột/trùng** (cùng ô, cùng item; khi hai intent đụng nhau giữ intent có `priority` cao hơn – bảng ở DATA_FLOW §2.2 – hoà thì giữ intent tạo trước) – RV-07; (3) hết hạn: `expires_tick < state.tick` hoặc `based_on_state_hash` không còn hợp lệ → `INTENT_REJECTED_STALE`; (4) precondition theo **vàng/slot dự phóng** → `INTENT_REJECTED_PRECONDITION`; (5) rate limit → `INTENT_REJECTED_RATE_LIMIT`; (6) sắp theo `priority` giảm dần; (7) **feature gate (R-01, R-14)**: ở `SUGGEST_ONLY`, `features.allows(featureOf(intent))` sai ⇒ `ActionResult CANCELLED, detail=FEATURE_DISABLED_BY_POLICY` + event (mẫu thưa); (8) `gate.permit(intent, mode)`; (9) route: `EXECUTE` → `executor.execute`; `SUGGEST_ONLY` → `output.publish(toSuggestion(intent))` với `message_key/params` (không chuỗi tiếng Việt cứng; UI render qua `vi.json` – RV-08).
 
 Quy tắc đặc biệt:
-- `SURRENDER` ở `SUGGEST_ONLY` **không** thành gợi ý đầu hàng: chuyển thành `Suggestion{kind:"NOTICE", feature:"milestone_notice", message_key:"notice.scenario_milestone"}` (OQ-09), vẫn qua feature gate (mặc định tắt). `SURRENDER` chỉ có trong luồng S.
+- `SURRENDER` **chỉ** có trong luồng simulator (EXECUTE). Live **không** có `milestone_notice` và **không** chuyển SURRENDER thành NOTICE (OQ-09 / D-5). Replay: không execute SURRENDER (`canSurrender=false`).
 - Ở `SUGGEST_ONLY` `ActionResult.status = SUGGESTED` (không bao giờ `EXECUTED`).
 - `spectating=true` ⇒ không publish; phát `suggestion_clear`.
 - Gợi ý có `weak_inputs` ≠ ∅ ⇒ ghi cảnh báo, hạ `priority`, UI hiện nhãn "chưa chắc".
@@ -346,7 +347,7 @@ interface SafetyGuard {
 ```ts
 interface FeaturePolicy { readonly profile: PolicyProfile; allows(f: AdvisorFeature): boolean; enabled(): AdvisorFeature[] }
 ```
-Quy tắc: `study_only` ⇒ adapter live bị từ chối, mọi feature realtime = false; `personal_local` ⇒ chỉ `static_reference` và `post_game_report` có thể true, **mọi feature realtime phải false** (cấu hình đặt true ⇒ `SAFETY_VIOLATION` lúc khởi động, G-13); `riot_approved` ⇒ feature realtime chỉ true khi có `policy.riot_approval_ref` và `safety.riot_policy_acknowledged=true`. Bảng chi tiết: SAFETY §2.2.
+Quy tắc (D-5): `study_only` ⇒ adapter live bị từ chối; `personal_local` (mục tiêu P6) ⇒ chỉ `static_reference` và `post_game_report` có thể true trên live; **mọi cờ nhóm C trên live bắt buộc false bất kể profile** (G-13; cấu hình đặt true ⇒ `SAFETY_VIOLATION`). Enum `riot_approved` giữ trong schema/test nhưng **không** có tính năng sản phẩm live nhắm tới. Nhóm C (nếu có) chỉ cho **simulator** / nghiên cứu **replay**, không publish gợi ý live. Bảng: SAFETY §2.2.
 **Config**: `safety.*`, `policy.*`, `advisor.features.*`. **Test**: toàn bộ ma trận SAFETY §4 (G-01…G-16) và §5; **liệt kê mọi tổ hợp (profile × cờ feature)** và kiểm kết quả hợp lệ/từ chối (R-14); G-13/G-14; STOP idempotent; thread-safety.
 
 ### 11.3 `data_catalog`
@@ -421,6 +422,24 @@ interface GameConfigTool {
 ### 11.13 `adapters_gep` (ĐỀ XUẤT – CHỜ XÁC NHẬN, OQ-02b; R-08; quyết định 15/12/2026)
 **Trách nhiệm**: `GepStateSource implements ReadOnlyAdapter` (`adapterType="live_advisor"`, `Observation.kind="state"`): nhận sự kiện **Game Events Provider của Overwolf** do ứng dụng `overlay_overwolf` đẩy qua loopback (`/ws/ingest/gep`, chỉ nhận) và ánh xạ sang `GameState` (tên trường theo schema GEP công khai – R-08). Chỉ đọc; **không** có `execute`/`startMatch`; không có SDK Overwolf trong package (nhận dữ liệu qua interface `StateIngest` ở `shared` do `api`/`bootstrap` nối). GEP phủ một phần state (không khay đồ/thẻ lõi đang hiện) nên `hybrid` ghép với vision theo từng trường; mỗi `FieldReading` có `source ∈ {gep, vision, derived}` và vẫn tuân thủ "không đoán"; mâu thuẫn GEP↔vision ⇒ trường `weak` + cảnh báo. GEP im lặng quá `live.gep.stale_seconds` ⇒ `GEP_SOURCE_LOST`; `hybrid` quay về vision, `gep` thuần ⇒ cảnh báo `no_valid_state`.
 **Phụ thuộc**: `shared`, `config`, `app_logging`. **Config**: `live.state_source`, `live.gep.*` (V-25). **Event**: `GEP_SOURCE_CONNECTED`, `GEP_SOURCE_LOST`. **Test**: ánh xạ GEP→`GameState` (fixture JSON); không có `execute`/`startMatch`; không import socket/subprocess (S-01/S-17 mở rộng); hybrid ghép đúng nguồn; GEP mất → fallback; từ chối khởi động khi thiếu phê duyệt (V-25, I-16).
+
+### 11.14 `meta_sync` (D-6 – đã chốt; phase: static sau P1, aggregator trước P6)
+**Trách nhiệm**: cập nhật catalog/meta từ nguồn Riot công khai — **không** dùng model/meta CoachingTFT. Hai luồng:
+
+1. **Static catalog sync (Data Dragon)**  
+   - Kiểm tra `versions.json` theo lịch + khi khởi động; có patch mới → tải champions/traits/items/augments/ảnh, chuẩn hoá vào Data Catalog, gắn `patch`/`set` version, **giữ bản cũ** cho replay.  
+   - **Set 19.1 (1/12/2026)**: TFT Data Dragon theo lịch patch TFT, bỏ spritesheet, đổi tên file/định danh/schema — **đọc tài liệu Riot hiện hành** trước khi thiết kế parser. Parser có **version + schema validate**; lỗi sync → **giữ catalog cũ** + log (không crash phiên đang chạy).
+
+2. **Meta stats aggregator (Riot TFT API)**  
+   - `tft-league-v1` → người chơi cao cấp theo vùng; `tft-match-v1` → trận gần đây.  
+   - Tổng hợp **ẩn danh** theo patch: `avg_placement` / `top4_rate` / `pick_rate` cho augment, item, trait/đội hình. **Loại** Legend win rate / lõi Legend.  
+   - API key **chỉ** biến môi trường (`TFTA__RIOT__API_KEY` hoặc tương đương); không commit; không ghi key vào log; HTTPS; tôn trọng rate limit (personal key) với backoff + cache; chạy nền.  
+   - Config: `meta_sync.enabled`, `schedule`, `regions`, `tiers`, `sample_size`, `min_games_threshold` — **không hardcode**.
+
+**Ràng buộc live:** Live Advisor dùng **snapshot meta khoá khi bắt đầu trận**; **không** cập nhật/tính lại meta trong lúc trận đang diễn ra (nhóm A = dữ liệu có trước trận).
+
+**Phụ thuộc**: `shared`, `config`, `app_logging`, `data_catalog` (ghi catalog đã chuẩn hoá). **Không** import adapters/session. Bootstrap chỉ dựng khi `meta_sync.enabled=true` (ngoài đường hot tick). **Lỗi**: giữ catalog/snapshot cũ; `META_SYNC_FAILED` (log). **Test**: xem TESTING_PLAN (parser fixture cũ/mới; catalog không đổi khi lỗi; key không trong log; không field Legend WR; snapshot bất biến trong trận).  
+**Ma trận §12**: khi triển khai code, thêm package #24 L3 (cạnh tới `shared`/`config`/`app_logging`/`data_catalog`); số module/cạnh cập nhật bằng script — **chưa đổi ma trận 23 package** cho tới khi có code.
 
 ## 12. Ma trận phụ thuộc (không có vòng)
 

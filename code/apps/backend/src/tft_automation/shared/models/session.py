@@ -32,8 +32,7 @@ class SessionRecord(ApiModel):
     """Live keeps ``max_matches`` null (RV-04). ``advise_limit`` is the only live cap.
 
     When match N of ``live.max_matches_advised`` is recorded, the session ends at once
-    with ``session_end_reason=ADVISE_LIMIT``. That behavior is stored here; the session
-    manager applies it in a later phase.
+    with ``session_end_reason=ADVISE_LIMIT``. The session manager applies that rule.
     """
 
     schema_version: Literal[2] = SCHEMA_VERSION

@@ -20,14 +20,14 @@ Dự án có ba chế độ chạy (`adapter.type`), dùng chung một "bộ nã
 ### Quy tắc cứng (HARD RULE)
 Chế độ Live Advisor **không bao giờ gửi bất kỳ input nào** (chuột, bàn phím, đọc/ghi bộ nhớ, can thiệp network) tới game client. Không đọc memory, không thao túng packet, không né anti-cheat, không che giấu bot, không cày tài khoản/phần thưởng. Quy tắc này được **cưỡng chế bằng kiến trúc** (xem [SAFETY_AND_AUTHORIZATION.md](SAFETY_AND_AUTHORIZATION.md)): interface của adapter live **không có phương thức execute**, Action Controller chỉ route intent thực thi tới `SimulatorAdapter`.
 
-**Bổ sung v2 – chính sách là ràng buộc kiến trúc (R-01)**: chính sách TFT của Riot hạn chế gợi ý dựa trên *game state hiện tại*. Vì vậy Live Advisor có `policy_profile` (`study_only` mặc định / `personal_local` / `riot_approved`) và cờ theo tính năng: nhóm **A tĩnh/trước trận** và **B hậu trận** bật sẵn; nhóm **C realtime theo state** (augment, shop, item, board, economy, carousel, item-select, milestone) **mặc định tắt**, chỉ bật khi có xác nhận theo SAFETY §2.
+**Bổ sung v2 / v2.2 – chính sách là ràng buộc kiến trúc (R-01, D-5)**: chính sách TFT của Riot hạn chế gợi ý dựa trên *game state hiện tại*. Live Advisor dùng `policy_profile` (`study_only` mặc định / mục tiêu live `personal_local`; enum `riot_approved` giữ schema). Nhóm **A** và **B** là phạm vi Live sản phẩm; nhóm **C** realtime **không xây trên live** (D-5) — chỉ simulator (và nghiên cứu replay nếu bật).
 
 **Quyết định của người dùng 15/12/2026**: (1) overlay/GEP **qua nền tảng Overwolf chính thức** là backend tuỳ chọn (cần phê duyệt + tuân thủ Riot), DLL injection/hook tự viết vẫn cấm; (2) sửa `game.cfg` chỉ qua tiện ích `game_config_tool` do người dùng kích hoạt; (3) không tái sử dụng model/dữ liệu meta của CoachingTFT; (4) Live không gửi input/đọc ghi bộ nhớ; tự động hoá chỉ ở simulator.
 
 ## 2. Bối cảnh
 
 - Người dùng đã có hai task trước (bộ đặc tả cho Cursor; quy trình tự động hoá thao tác trong một trận TFT). **OQ-07 đã đóng**: bộ tài liệu v1 là sản phẩm hợp nhất của chúng; v2 kết hợp thêm nghiên cứu CoachingTFT theo yêu cầu "kết hợp tài liệu cũ tạo bộ tài liệu mới có coaching TFT". Các tài liệu cũ (nếu còn) sẽ được so khớp ở phần OPEN_QUESTIONS nếu người dùng gửi.
-- Lịch sử quyết định: ban đầu người dùng muốn tự động hoá trực tiếp trên game thật; sau thảo luận đã chốt phương án **hybrid**: tự động hoàn toàn trên simulator, gợi ý realtime (read-only) trên game thật, replay để phát triển/đo nhận diện.
+- Lịch sử quyết định: hybrid = tự động hoàn toàn trên simulator + Live **chỉ-đọc A/B** (quan sát/hậu trận/tham chiếu tĩnh) + replay để nhận diện. **D-5:** không gợi ý realtime trên live.
 
 ## 3. Quy trình nghiệp vụ (9 bước – giữ nguyên)
 
@@ -122,7 +122,7 @@ Chi tiết: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
 **Trong phạm vi**
 - Simulator TFT-like offline đủ luật để chạy 9 bước; chiến đấu được **đơn giản hoá** (định nghĩa ở [SYSTEM_ARCHITECTURE §7](SYSTEM_ARCHITECTURE.md)).
 - Replay + bộ dữ liệu có nhãn + đo độ chính xác nhận diện.
-- Live Advisor read-only: quan sát/ghi timeline/báo cáo hậu trận; gợi ý realtime **chỉ khi** `policy_profile` cho phép; overlay `window` (mặc định) hoặc Overwolf chính thức (tuỳ chọn).
+- Live Advisor read-only: quan sát/ghi timeline/báo cáo hậu trận + tham chiếu tĩnh (A/B); **không** gợi ý realtime (D-5); overlay `window` (mặc định); Overwolf ngoài kế hoạch sản phẩm live hiện tại.
 - Nhận diện lai (template/NCC + classifier nhỏ ONNX + OCR vùng số) chạy ở tiến trình riêng; Data Catalog giàu theo set; giao diện tiếng Việt.
 - Báo cáo JSON + Markdown/HTML (OQ-05).
 
@@ -154,5 +154,5 @@ Chi tiết: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
 
 ## 10. Giả định và ràng buộc
 - Tên TFT set, độ phân giải client, ngôn ngữ client **chưa xác định** (OQ-06); mọi thứ phụ thuộc set nằm trong Data Catalog và config, không nằm trong code.
-- Tuân thủ chính sách ứng dụng bên thứ ba của Riot là **yêu cầu cần kiểm chứng** với tài liệu Riot đang công bố tại thời điểm triển khai. v2 trích dẫn diễn giải ngắn từ các trang công khai (SAFETY §2.1, trang Riot ghi cập nhật 07/03/2025) — **chủ dự án phải xác minh lại bản hiện hành**; OQ-11 là blocker của P6.
+- Tuân thủ chính sách Riot: chủ dự án điền ngày vào mẫu `docs/policy_review.md` rồi mới đặt `riot_policy_acknowledged` (D-5 / OQ-11 đã đóng phạm vi A/B).
 - Ngăn xếp: khuyến nghị **Python core + React** giữ nguyên; TypeScript toàn stack khả thi cho nhận diện dựa model nhỏ (R-17) — OQ-01: khuyến nghị đã gửi, chờ xác nhận cuối.

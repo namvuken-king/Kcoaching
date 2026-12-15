@@ -19,6 +19,7 @@ from tft_automation.shared.enums import (
     ExecutionMode,
     Level,
     Mode,
+    PolicyProfile,
     RunLimitStatus,
     SourceModule,
     StopSource,
@@ -179,6 +180,21 @@ def test_startup_guards() -> None:
     _expect("G-13", hinted, wiring_for(dev))
     empty = replace(wiring_for(dev), enabled_features=())
     _expect("G-13", dev, empty)
+
+    # D-5: live + riot_approved + ref + ack + group C still fails G-13 (V-20).
+    live_c = live.model_copy(
+        update={
+            "policy": live.policy.model_copy(
+                update={"profile": PolicyProfile.RIOT_APPROVED, "riot_approval_ref": "REF-TEST"}
+            ),
+            "advisor": live.advisor.model_copy(
+                update={
+                    "features": live.advisor.features.model_copy(update={"augment_hint": True})
+                }
+            ),
+        }
+    )
+    _expect("G-13", live_c, wiring_for(live))
 
     unacked = live.model_copy(
         update={"safety": live.safety.model_copy(update={"riot_policy_acknowledged": False})}

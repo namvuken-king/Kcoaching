@@ -8,6 +8,7 @@ from tft_automation.shared.contracts.catalog import (
     ItemDef,
     RecipeDef,
     RoundDef,
+    TraitBreakpoint,
     TraitDef,
 )
 from tft_automation.shared.contracts.observation import (
@@ -81,6 +82,7 @@ __all__ = [
     "StartSessionRequest",
     "StateIngest",
     "StateObservation",
+    "TraitBreakpoint",
     "TraitDef",
     "WindowLocator",
     "Wiring",

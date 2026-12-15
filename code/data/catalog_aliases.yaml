@@ -1,0 +1,5 @@
+# Sample VI/EN aliases for fixture_mini. TODO(OQ-06): real set names are not confirmed.
+tft_set: fixture_mini
+aliases:
+  - {alias: "Vàng thêm", augment_id: aug_gold, lang: vi}
+  - {alias: "Extra Gold", augment_id: aug_gold, lang: en}

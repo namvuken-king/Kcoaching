@@ -1,0 +1,7 @@
+champions:
+  - {id: c_bramble, cost: 1, traits: [t_grove]}
+  - {id: c_moss, cost: 1, traits: [t_grove, t_spark]}
+  - {id: c_flint, cost: 2, traits: [t_spark]}
+  - {id: c_oak, cost: 3, traits: [t_stone]}
+  - {id: c_tide, cost: 4, traits: [t_stone]}
+  - {id: c_nova, cost: 5, traits: [t_grove]}

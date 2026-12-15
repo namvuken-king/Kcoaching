@@ -4,7 +4,7 @@ Bộ tài liệu đặc tả để giao cho **Cursor** triển khai dự án **T
 
 > **v2 (15/12/2026)** = v1 + teardown công khai CoachingTFT (R-01…R-17, [research/COACHINGTFT_TEARDOWN.md](research/COACHINGTFT_TEARDOWN.md)) + sửa 9 điểm review (RV-01…RV-09) + 4 quyết định người dùng ngày 15/12/2026. Danh sách thay đổi đầy đủ: **[CHANGELOG_V2.md](CHANGELOG_V2.md)**. Bản v1 nguyên vẹn nằm ở `tft-automation-docs/`.
 
-> **Quy tắc cứng:** chế độ Live Advisor **không bao giờ** gửi input (chuột/bàn phím) tới game, **không đọc/ghi bộ nhớ**, không DLL injection/hook tự viết, không né anti-cheat, không che giấu bot, không cày phần thưởng/tài khoản. Chính sách mặc định `study_only` (mọi tính năng realtime **tắt**); bật cần `policy_profile` phù hợp + cổng OQ-11. Hai ngoại lệ có kiểm soát (tắt mặc định): overlay/GEP **qua nền tảng Overwolf chính thức** và tiện ích `game_config_tool` (chỉ `WindowMode`). Xem [SAFETY_AND_AUTHORIZATION.md](SAFETY_AND_AUTHORIZATION.md).
+> **Quy tắc cứng:** chế độ Live Advisor **không bao giờ** gửi input (chuột/bàn phím) tới game, **không đọc/ghi bộ nhớ**, không DLL injection/hook tự viết, không né anti-cheat, không che giấu bot, không cày phần thưởng/tài khoản. Live sản phẩm chỉ **nhóm A/B** (`personal_local`, D-5); nhóm C realtime **không xây trên live**. Bật Live trên game thật: `policy_review.md` có ngày + `riot_policy_acknowledged`. Overwolf/GEP/`game_config_tool` tắt mặc định / ngoài kế hoạch live hiện tại. Xem [SAFETY_AND_AUTHORIZATION.md](SAFETY_AND_AUTHORIZATION.md).
 
 ## Mục lục
 
@@ -16,9 +16,11 @@ Bộ tài liệu đặc tả để giao cho **Cursor** triển khai dự án **T
 | 4 | [GAMEPLAY_WORKFLOW.md](GAMEPLAY_WORKFLOW.md) | 9 bước × 3 chế độ; stage fallback, spectating, mid-match |
 | 5 | [MODULE_SPECIFICATION.md](MODULE_SPECIFICATION.md) | 23 module, interface/config/lỗi/test; ma trận phụ thuộc không vòng, 0 vi phạm tầng |
 | 6 | [DATA_FLOW.md](DATA_FLOW.md) | `FieldReading` (schema_version 2), ActionIntent, MatchResult(timeline), Event; sequence; WS gồm `/ws/ingest/gep` |
-| 7 | [CONFIGURATION.md](CONFIGURATION.md) | Config (policy.*, advisor.features.*, overlay.*, quality.*, game_config_tool.*), V-01…V-26, scenario YAML |
+| — | [DATA_STORAGE.md](DATA_STORAGE.md) | Catalog/meta paths, `meta_sync` (D-6 ĐỀ XUẤT), snapshot khoá khi bắt đầu trận |
+| 7 | [CONFIGURATION.md](CONFIGURATION.md) | Config (policy.*, advisor.features.*, overlay.*, quality.*, game_config_tool.*, meta_sync.* ĐỀ XUẤT), V-01…V-26, scenario YAML |
 | 8 | [TESTING_PLAN.md](TESTING_PLAN.md) | Unit/integration/e2e/replay benchmark/failure injection/safety S-01…S-22; ma trận profile × cờ; truy vết |
-| 9 | [SAFETY_AND_AUTHORIZATION.md](SAFETY_AND_AUTHORIZATION.md) | policy_profile, cổng OQ-11, guard G-01…G-16, allowlist, Overwolf/GEP, game_config_tool, quyền riêng tư |
+| 9 | [SAFETY_AND_AUTHORIZATION.md](SAFETY_AND_AUTHORIZATION.md) | policy_profile, Live A/B (D-5/D-6), guard G-01…G-19, allowlist, Overwolf/GEP, game_config_tool, quyền riêng tư |
+| — | [policy_review.md](policy_review.md) | Mẫu kiểm chứng chính sách (ngày để trống cho chủ dự án) |
 | 10 | [CURSOR_IMPLEMENTATION_GUIDE.md](CURSOR_IMPLEMENTATION_GUIDE.md) | Cấu trúc repo (`code/`), quy ước, luật cho Cursor, **prompt từng phase** |
 | 11 | [ROADMAP.md](ROADMAP.md) | Phase P0–P7, task theo module, milestone, acceptance |
 | + | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Câu hỏi còn mở (OQ-01…OQ-19 trừ phần đã đóng) + câu hỏi đã đóng ở v2 |

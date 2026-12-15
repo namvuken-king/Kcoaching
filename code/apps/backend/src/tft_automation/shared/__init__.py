@@ -1,4 +1,4 @@
-"""Shared types, errors, and pure helpers. This package does no I/O."""
+"""Shared types, errors, and helpers."""
 
 from tft_automation.shared.constants import DRIVE_ENABLED_LIVE, LIVE_HAS_EXECUTE, SCHEMA_VERSION
 from tft_automation.shared.enums import (
@@ -18,6 +18,7 @@ from tft_automation.shared.enums import (
     RunLimitStatus,
     SessionEndReason,
     SessionState,
+    SmEvent,
     SourceModule,
     StateMachineMode,
     StopSource,
@@ -57,6 +58,7 @@ __all__ = [
     "RunLimitStatus",
     "SessionEndReason",
     "SessionState",
+    "SmEvent",
     "SourceModule",
     "StagePoint",
     "StateMachineMode",

@@ -18,6 +18,27 @@ Chỉnh sửa hẹp theo xác nhận chủ dự án sau rà soát v2 (repo đíc
 
 | 7 | Đồng bộ ADVISE_LIMIT: bỏ "ngừng gợi ý / vẫn quan sát"; đạt N trận đã ghi nhận → `SESSION_END` ngay | GAMEPLAY §8/§10, MODULE §9, SAFETY §6.2 |
 
+## v2.2 – 2026-12-16
+
+Chỉnh sửa theo quyết định **D-5** (đóng OQ-11) và **D-6** (meta_sync + luật chính sách bổ sung – phần lớn ĐỀ XUẤT chờ xác nhận).
+
+| # | Thay đổi | Tệp / mục |
+|---|---|---|
+| 1 | Đóng OQ-11: Live = A (tĩnh/trước trận) + B (hậu trận); không xây C trên live; P6 = `personal_local`; giữ enum `riot_approved` (schema/test) nhưng không nhắm tính năng / không kế hoạch xin duyệt; `policy_review.md` là **mẫu** (ngày để trống); chủ dự án tự điền | OPEN_QUESTIONS §A/§B; `docs/policy_review.md` |
+| 2 | Đóng OQ-09: Live **không** có `milestone_notice`; `surrender_at_stage` chỉ simulator | OPEN_QUESTIONS; SAFETY; GAMEPLAY; MODULE |
+| 3 | Đóng OQ-15 (phạm vi live): `board_hint` / carousel / item realtime chỉ simulator, không trên live | OPEN_QUESTIONS; MODULE; DATA_FLOW |
+| 4 | SAFETY §2.2–§2.3 + ROADMAP P6/M6: bỏ blocker OQ-11 và câu "gợi ý realtime chỉ với riot_approved"; điều kiện Live = `policy_review.md` có ngày kiểm chứng + `riot_policy_acknowledged=true`; G-13: **mọi** cờ C bị chặn trên live bất kể profile | SAFETY; ROADMAP |
+| 5 | Đồng bộ MODULE / CONFIG / GAMEPLAY / DATA_FLOW / TESTING: nhóm C trên live = không; C (nếu có) chỉ simulator/replay | các tệp tương ứng |
+| 6 | **Code P0 (D-5):** V-20 luôn từ chối nhóm C trên `live_advisor`; cập nhật `test_feature_matrix` + G-13 case riot_approved+C | `policy_rules.py`; tests safety/unit |
+| 7 | **D-6 docs (đã chốt):** luật §2.1 → G-17…G-19 / S-23…S-25 (implement P6); S-26 chốt; `augment_stats_static` nhóm A mặc định tắt (enum P6 + `policy_review` §6); `meta_sync` phase: static sau P1, aggregator trước P6; `DATA_STORAGE.md`; Live khoá snapshot | SAFETY; policy_review; MODULE §11.14; CONFIG; DATA_FLOW; DATA_STORAGE; TESTING; ROADMAP |
+
+### Quyết định người dùng 2026-12-16
+
+| # | Quyết định | Hệ quả trong tài liệu |
+|---|---|---|
+| D-5 | **Live chỉ nhóm A/B.** Không xây nhóm C (gợi ý realtime theo state) cho live. P6 nhắm `personal_local`. Enum `riot_approved` giữ cho schema/test P0, không có tính năng/plan xin duyệt. Chủ dự án kiểm chứng chính sách; Cursor chỉ tạo mẫu `policy_review.md` (ngày trống). Không đổi: live không input, không memory, không DLL/hook tự viết, không scouting | OPEN_QUESTIONS OQ-11/09/15; SAFETY §2.2–§2.3; ROADMAP P6; policy_review mẫu; đồng bộ MODULE/CONFIG/GAMEPLAY/DATA_FLOW/TESTING; **code V-20/G-13** |
+| D-6 | **Meta liên tục từ Riot** (Data Dragon static + TFT API aggregator) + luật (không Legend WR; không scouting trong trận; không MMR/ELO) → **G-17…G-19 / S-23…S-26 đã chốt** (guard code + test ở P6). `augment_stats_static` nhóm A, mặc định tắt; enum/schema P6; chỉ bật khi `policy_review` §6 có ngày. Phase: static sync **ngay sau P1**, aggregator **trước P6**, overlay A ở **P6**. Live khoá snapshot khi bắt đầu trận. P1 vẫn `fixture_mini` | MODULE §11.14; DATA_STORAGE; CONFIG; SAFETY §2.1–§2.2 §4; ROADMAP; TESTING S-23…S-26; policy_review §6 |
+
 ## 1. Quyết định người dùng 2026-12-15
 
 | # | Quyết định | Hệ quả trong tài liệu |

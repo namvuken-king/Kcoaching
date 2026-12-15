@@ -1,4 +1,4 @@
-"""Simulator composition root for P0. No session loop and no executor yet."""
+"""Simulator composition root. The session loop and executor wiring arrive in P2."""
 
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -41,7 +41,9 @@ def bootstrap_simulator(
 ) -> SimulatorBoot:
     """Load config, build FeaturePolicy, logging, and the startup guard.
 
-    The executable adapter stays None until P1. This entry rejects every non-simulator adapter.
+    The executable adapter stays None until the P2 session loop.
+    P1 builds it from the demo and tests.
+    This entry rejects every non-simulator adapter.
     """
     moment = clock or (lambda: datetime.now(UTC))
     loaded = load_config(environment, config_dir=config_dir, environ=environ, overrides=overrides)

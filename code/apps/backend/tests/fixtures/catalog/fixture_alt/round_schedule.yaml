@@ -1,0 +1,5 @@
+# Different schedule from fixture_mini so a set swap does not require a code change.
+rounds:
+  - {stage: "1-1", kind: CAROUSEL}
+  - {stage: "1-2", kind: PVE, component_drops: [i_rod]}
+  - {stage: "2-1", kind: PVP, augment: true, augment_tier: silver}

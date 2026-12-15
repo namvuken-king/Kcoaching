@@ -226,10 +226,10 @@ DoD (M5): báo cáo accuracy trên tập test từng trường theo quality.accu
 BÁO CÁO CUỐI: bảng accuracy, engine/classifier chọn và lý do, TODO(OQ-06, OQ-17).
 ```
 
-### P6 – Live Advisor + Overlay (CHỈ ĐỌC; cổng OQ-11 là blocker)
+### P6 – Live Advisor + Overlay (CHỈ ĐỌC; chỉ A/B – D-5)
 ```text
 Làm PHASE P6 của "TFT Automation". P0–P5 xong. ĐÂY LÀ PHASE NHẠY CẢM VỀ AN TOÀN.
-ĐIỀU KIỆN BẮT ĐẦU: docs/policy_review.md do chủ dự án ghi (OQ-11). Nếu thiếu → chỉ làm trên replay/fixture, KHÔNG chạy trên game thật. Nhóm tính năng realtime (C) chỉ được bật với policy.profile=riot_approved; Overwolf/GEP cần thêm policy.overwolf_approval_ref.
+ĐIỀU KIỆN BẬT LIVE TRÊN GAME THẬT: docs/policy_review.md có ngày kiểm chứng (chủ dự án điền) + safety.riot_policy_acknowledged=true. Thiếu → chỉ replay/FakeCapture. Live chỉ nhóm A/B (personal_local). KHÔNG xây nhóm C trên live. KHÔNG kế hoạch riot_approved / Overwolf / GEP cho sản phẩm live hiện tại.
 ĐỌC TRƯỚC (đọc kỹ, toàn bộ): docs/SAFETY_AND_AUTHORIZATION.md; docs/MODULE_SPECIFICATION.md §11.6–§11.7, §11.10, §11.12–§11.13; docs/DATA_FLOW.md §8–§9; docs/TESTING_PLAN.md §10 và §10.1.
 
 NHIỆM VỤ:

@@ -29,16 +29,19 @@ def _expected(
     ref: str | None,
     ack: bool,
 ) -> list[str]:
-    """Independent reading of SAFETY §2.2. This does not call the policy function."""
+    """Independent reading of SAFETY §2.2 + D-5. This does not call the policy function."""
     realtime = [feature for feature in REALTIME_FEATURES if feature in enabled]
     rules: list[str] = []
     if profile is PolicyProfile.STUDY_ONLY and adapter is Mode.LIVE_ADVISOR:
         rules.append("V-18")
     if profile is PolicyProfile.PERSONAL_LOCAL and realtime:
         rules.append("V-19")
-    approved = profile is PolicyProfile.RIOT_APPROVED and bool(ref and ref.strip()) and ack
-    if realtime and not approved:
+    if adapter is Mode.LIVE_ADVISOR and realtime:
         rules.append("V-20")
+    else:
+        approved = profile is PolicyProfile.RIOT_APPROVED and bool(ref and ref.strip()) and ack
+        if realtime and not approved:
+            rules.append("V-20")
     if adapter is Mode.LIVE_ADVISOR and not ack:
         rules.append("V-17")
     return rules
@@ -113,3 +116,19 @@ def test_env_and_override_cannot_enable_realtime_flags() -> None:
         )
     assert "V-19" in personal.value.context["rules"]
     assert "V-20" in personal.value.context["rules"]
+
+
+def test_live_rejects_group_c_even_when_riot_approved() -> None:
+    """D-5: live_advisor + any group C flag is V-20 even with profile/ref/ack."""
+    with pytest.raises(TftError) as caught:
+        FeaturePolicy.resolve(
+            profile=PolicyProfile.RIOT_APPROVED,
+            adapter_type=Mode.LIVE_ADVISOR,
+            features={
+                feature: feature is AdvisorFeature.AUGMENT_HINT for feature in AdvisorFeature
+            },
+            riot_approval_ref="REF-TEST",
+            riot_policy_acknowledged=True,
+        )
+    assert caught.value.code is ErrorCode.SAFETY_VIOLATION
+    assert caught.value.context["rules"] == ["V-20"]

@@ -1,0 +1,8 @@
+augments:
+  - {id: aug_gold, tier: silver, name_en: "Extra Gold", name_vi: "Vàng thêm", gold: 4}
+  - {id: aug_silver_b, tier: silver, name_en: "Silver Pocket", name_vi: "Túi bạc", gold: 2}
+  - {id: aug_silver_c, tier: silver, name_en: "Silver Edge", name_vi: "Cạnh bạc", gold: 1}
+  - {id: aug_item, tier: gold, name_en: "Spare Rod", name_vi: "Gậy dự phòng", item_id: i_rod}
+  - {id: aug_gold_b, tier: gold, name_en: "Gold Purse", name_vi: "Túi vàng", gold: 6}
+  - {id: aug_gold_c, tier: gold, name_en: "Gold Crest", name_vi: "Huy vàng", gold: 3}
+  - {id: aug_power, tier: prismatic, name_en: "Power Surge", name_vi: "Sức mạnh", power_bonus: 0.2}

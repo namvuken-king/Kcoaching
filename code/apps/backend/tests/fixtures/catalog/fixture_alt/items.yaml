@@ -1,0 +1,8 @@
+items:
+  - {id: i_rod, kind: component}
+  - {id: i_bow, kind: component}
+  - {id: i_tear, kind: component}
+  - {id: i_rage, kind: completed}
+  - {id: i_shiv, kind: completed}
+  - {id: i_emblem, kind: emblem}
+  - {id: i_radiant, kind: radiant}

@@ -28,7 +28,8 @@ Lưu ý: tính năng "tự đầu hàng ở `surrender_at_stage`" **chỉ tồn 
 ## 2. Tuân thủ chính sách của Riot – ràng buộc kiến trúc
 
 ### 2.1 Điều khoản liên quan (diễn giải ngắn từ nguồn công khai – **không phải tư vấn pháp lý**; chủ dự án phải đọc lại bản gốc)
-Nguồn đã đọc trong nghiên cứu (research/COACHINGTFT_TEARDOWN.md §7.2):
+Nguồn đã đọc trong nghiên cứu (research/COACHINGTFT_TEARDOWN.md §7.2) + nguồn kiểm chứng D-5/D-6:
+- *Riot Developer – TFT*: https://developer.riotgames.com/docs/tft
 - *Riot Developer Relations – Teamfight Tactics*, trang ghi **cập nhật 07/03/2025**: https://support-developer.riotgames.com/hc/en-us/articles/22698732381587-Teamfight-Tactics
 - *Overwolf – TFT Game Compliance Guidelines*: https://overwolf.github.io/start/game-compliance/teamfight-tactics
 - *Vanguard FAQ for Third Party Applications* (Riot, 04/2024): https://www.riotgames.com/en/DevRel/vanguard-faq
@@ -36,38 +37,48 @@ Nguồn đã đọc trong nghiên cứu (research/COACHINGTFT_TEARDOWN.md §7.2)
 | Điều khoản (diễn giải) | Hệ quả thiết kế |
 |---|---|
 | Ví dụ use case **được duyệt**: overlay cung cấp "**static data available prior to the game**"; công cụ xem/tổng hợp lịch sử trận của chính mình; phân tích **trước/sau trận** | Nhóm A (tĩnh/trước trận) và B (hậu trận) là hai nhóm duy nhất bật sẵn ở Live |
-| Use case **không được duyệt**: ứng dụng cung cấp "**dynamic, real-time information**", "**dictate player decisions**", scouting đối thủ, công cụ "bypass a skill test" | Nhóm C (realtime theo state) bị chặn bởi `policy_profile` |
-| Chính sách TFT: ứng dụng **không** được đưa gợi ý dựa trên *game state hiện tại* ("cannot make suggestions based on the player's current game state"); overlay trong trận không hiển thị dữ liệu realtime thúc đẩy hành vi ngay; **không** theo dõi/dự đoán đối thủ; không hiển thị win rate của Legend/Augment (Overwolf: cũng không hiển thị augment win rate/average placement) | Không có tính năng scouting/dự đoán đối thủ; không có "tier/win rate" của augment trong gợi ý; `spectating=true` ⇒ ẩn gợi ý |
+| Use case **không được duyệt**: ứng dụng cung cấp "**dynamic, real-time information**", "**dictate player decisions**", scouting đối thủ, công cụ "bypass a skill test" | Nhóm C (realtime theo state) bị chặn trên live (D-5 / G-13) |
+| Chính sách TFT: ứng dụng **không** được đưa gợi ý dựa trên *game state hiện tại*; overlay trong trận không hiển thị dữ liệu realtime thúc đẩy hành vi ngay; **không** theo dõi/dự đoán đối thủ; không hiển thị win rate của Legend/Augment (Overwolf: cũng không hiển thị augment win rate/average placement) | Không scouting/dự đoán đối thủ; không "tier/win rate" Legend trong UI; `spectating=true` ⇒ ẩn gợi ý |
 | Vanguard: **không có allowlist**; công cụ **đọc bộ nhớ** bị chặn; overlay/API/LCU dùng đúng cách vẫn hoạt động | Dự án chỉ chụp pixel; không bộ nhớ/hook (§1.2) |
 
-**Ngày kiểm chứng**: nghiên cứu viên đã đọc các trang trên khi lập teardown (xem phần đầu research/COACHINGTFT_TEARDOWN.md). **Chủ dự án phải tự kiểm chứng lại bản hiện hành và ghi ngày vào `docs/policy_review.md` trước khi bật bất kỳ tính năng nào ngoài nhóm A/B.** Khi chính sách mâu thuẫn tài liệu này, **chính sách của Riot thắng** và tài liệu phải được sửa.
+**Luật chính sách bổ sung (D-6 – đã chốt 16/12/2026):**
+
+| Luật | Hệ quả | Guard / test |
+|---|---|---|
+| **Không** hiển thị tỉ lệ thắng của **Legend** và lõi Legend ở **bất kỳ đâu** (web, dashboard, overlay, report, meta snapshot) | Schema meta / API / UI không có field Legend win rate; aggregator loại bỏ | **G-17** / **S-23** (implement guard ở P6 cùng live; test viết cùng lúc) |
+| **Trong trận** (kể cả màn hình loading): **không** theo dõi/hiển thị tướng, đội hình, lõi của đối thủ hay thống kê sảnh/người chơi khác; **không** dự đoán nước đi của họ | Không scouting UI; không pipeline “opponent board”; state chỉ bản thân người dùng + dữ liệu tĩnh đã khoá | **G-18** / **S-24** (P6) |
+| **Không** tính MMR/ELO; **không** nhận diện người chơi bị game ẩn | Không field MMR/ELO; không unmask hidden names | **G-19** / **S-25** (P6) |
+
+**Ngày kiểm chứng**: nghiên cứu viên đã đọc các trang trên khi lập teardown (xem phần đầu research/COACHINGTFT_TEARDOWN.md). **Chủ dự án phải tự kiểm chứng lại bản hiện hành** (gồm https://developer.riotgames.com/docs/tft) **và ghi ngày vào `docs/policy_review.md` trước khi bật Live hoặc bất kỳ tính năng A mở rộng nào.** Khi chính sách mâu thuẫn tài liệu này, **chính sách của Riot thắng** và tài liệu phải được sửa.
 
 > Quan trọng: sự phổ biến của một ứng dụng (ví dụ CoachingTFT) **không phải bằng chứng "được phép"**; ta không biết trạng thái duyệt của họ.
 
-### 2.2 `policy_profile` và nhóm tính năng (R-01)
-Ba nhóm tính năng Live:
-- **A – Tĩnh/trước trận**: `static_reference` (bảng recipe, danh sách comp, tham chiếu từ catalog).
+### 2.2 `policy_profile` và nhóm tính năng (R-01; bổ sung D-5)
+Ba nhóm tính năng (định nghĩa schema):
+- **A – Tĩnh/trước trận**: `static_reference` (bảng recipe, danh sách comp, tham chiếu từ catalog). **`augment_stats_static` (D-6, đã chốt):** nhóm A, mặc định **tắt**; enum/schema thêm ở **P6**; chỉ bật khi `policy_review.md` §6 đã có **ngày kiểm chứng**. Khi bật: màn chọn lõi chỉ hiện meta **tĩnh** của các lõi đang chọn (`avg_placement`, `top4_rate`, `pick_rate`) từ **snapshot đã khoá trước trận**. **Không** xếp hạng theo bàn cờ; **không** đánh dấu "nên chọn"; **không** Legend win rate; thứ tự = thứ tự trong game.
 - **B – Hậu trận**: `post_game_report` (timeline round, báo cáo).
-- **C – Realtime theo state** (cần duyệt): `augment_hint`, `shop_marks`, `item_craft`, `board_hint`, `economy_hint`, `carousel`, `item_select`, `milestone_notice` (thông báo mốc kịch bản cũng được coi là realtime).
+- **C – Realtime theo state**: `augment_hint`, `shop_marks`, `item_craft`, `board_hint`, `economy_hint`, `carousel`, `item_select`, `milestone_notice`.
 
-| `policy_profile` | Adapter được phép | Nhóm A/B | Nhóm C (realtime) | Điều kiện |
+**Phạm vi sản phẩm (D-5, 16/12/2026):** trên **Live Advisor** chỉ xây **A và B**. **Không xây nhóm C cho live** trong phạm vi dự án. Nhóm C (nếu được bật trong config) chỉ phục vụ **simulator** (EXECUTE) và có thể xuất hiện trên **replay** ở chế độ nghiên cứu — **không** phải gợi ý live theo state. Enum `riot_approved` **giữ** trong schema/test để không vỡ P0; **không** có tính năng sản phẩm nhắm tới profile này và **không** lập kế hoạch xin duyệt Riot cho realtime live.
+
+| `policy_profile` | Adapter được phép | Nhóm A/B trên live | Nhóm C trên live | Điều kiện |
 |---|---|---|---|---|
-| `study_only` (mặc định) | simulator, replay | n/a (áp dụng trên dữ liệu replay) | **tắt** | Live bị từ chối (V-18) |
-| `personal_local` | + live_advisor (chỉ đọc, cục bộ) | được bật | **tất cả bắt buộc false** (V-19) | `riot_policy_acknowledged=true` (V-17) |
-| `riot_approved` | như trên | được bật | chỉ bật cờ nào có trong xác nhận | `policy.riot_approval_ref` ≠ null **và** `riot_policy_acknowledged=true` (V-20) |
+| `study_only` (mặc định) | simulator, replay | n/a (replay/study) | n/a trên live (live bị từ chối) | Live bị từ chối (V-18) |
+| `personal_local` | + live_advisor (chỉ đọc, cục bộ) | được bật (mục tiêu P6) | **bắt buộc false** (V-19); **không xây** (D-5) | `riot_policy_acknowledged=true` (V-17) sau khi `policy_review.md` có ngày kiểm chứng |
+| `riot_approved` | schema/test giữ | như trên nếu dùng | **vẫn bị chặn trên live** (G-13 / D-5): mọi cờ C = false trên live **bất kể** profile | Không dùng cho kế hoạch sản phẩm live hiện tại |
 
-Mặc định của repo: `study_only`; mọi cờ nhóm C = false. `personal_local` vẫn **quan sát và ghi** (timeline, health, báo cáo hậu trận) nhưng **không hiển thị gợi ý theo state**. Không có cách nào bật nhóm C ngoài `riot_approved`.
+Mặc định của repo: `study_only`; mọi cờ nhóm C = false. `personal_local` **quan sát và ghi** (timeline, health, báo cáo hậu trận / nhóm B) và tham chiếu tĩnh (nhóm A); **không** hiển thị gợi ý realtime theo state.
 
-### 2.3 Cổng vận hành (blocker của P6 – OQ-11)
-Trước khi bắt đầu **P6** (Live Advisor + overlay), chủ dự án phải:
-1. Đọc **chính sách hiện hành** của Riot (Developer Portal, ToS, chính sách TFT) tại thời điểm triển khai.
-2. Xác nhận bằng văn bản nội bộ (ngày, người xác nhận, phiên bản/URL tài liệu) rằng từng tính năng nằm trong phạm vi được phép; không rõ ràng ⇒ **giữ tắt**.
-3. Nếu muốn bật nhóm C: xin xác nhận bằng văn bản của Riot, ghi tham chiếu vào `policy.riot_approval_ref` (`riot_approved`). **Không** có tham chiếu ⇒ không bật.
-4. Nếu dùng **backend Overwolf hoặc GEP** (§7.2): ghi thêm `policy.overwolf_approval_ref` (xác nhận ứng dụng được Overwolf duyệt) — thiếu ⇒ không bật (V-24, V-25). Điều này **không** thay thế bước 2–3 về chính sách Riot.
-5. Đặt `safety.riot_policy_acknowledged: true` — cờ này chỉ xác nhận "đã đọc", **không** thay thế tuân thủ. Live **từ chối khởi động** khi chưa đặt.
-6. Xem lại khi chính sách đổi; ghi ngày vào `docs/policy_review.md`.
+### 2.3 Cổng vận hành P6 (OQ-11 đã đóng – D-5)
+Trước khi bật **Live Advisor** trên máy người dùng / client game:
+1. Chủ dự án đọc **chính sách hiện hành** của Riot (và Overwolf nếu sau này đổi quyết định).
+2. Điền **ngày kiểm chứng** + người xác nhận vào mẫu `docs/policy_review.md` (Cursor chỉ tạo mẫu; ngày để trống cho tới khi chủ dự án điền).
+3. Đặt `safety.riot_policy_acknowledged: true` — chỉ nghĩa "đã đọc", **không** thay thế tuân thủ. Live **từ chối khởi động** khi chưa đặt (V-17 / G-12).
+4. **Không** bật nhóm C trên live; **không** cần / **không** lập kế hoạch `riot_approval_ref` cho realtime live (D-5).
+5. Overwolf / GEP: giữ tắt trong phạm vi dự án hiện tại (thiếu kế hoạch phê duyệt). Nếu sau này bật: cập nhật `policy_review.md` + `overwolf_approval_ref` (V-24, V-25) — ngoài D-5.
+6. Xem lại khi chính sách đổi; cập nhật ngày trong `policy_review.md`.
 
-Nếu P6 chưa qua cổng này, các việc ở P6 chỉ làm trên **replay** (không bật Live).
+**Điều kiện cổng P6:** `docs/policy_review.md` có **ngày kiểm chứng** đã điền **và** `safety.riot_policy_acknowledged=true`. Chưa đủ ⇒ chỉ làm / chạy trên **replay** hoặc FakeCapture (không bật Live trên game thật).
 
 ## 3. Cưỡng chế bằng kiến trúc (defense in depth)
 
@@ -101,12 +112,15 @@ Nếu P6 chưa qua cổng này, các việc ở P6 chỉ làm trên **replay** (
 | G-10 | STOP sẵn sàng: `StopSignal` tự kiểm tra (dry-run); hotkey đã đăng ký (nếu cấu hình) hoặc cảnh báo rõ nếu không đăng ký được |
 | G-11 | `api.host` là loopback (hoặc `allow_remote` có chủ đích) |
 | G-12 | `safety.riot_policy_acknowledged = true` (§2.3) |
-| G-13 | `policy.profile` khớp cờ tính năng: `study_only` ⇒ adapter ≠ live; `personal_local` ⇒ mọi cờ realtime = false; cờ realtime = true ⇒ `riot_approved` + `riot_approval_ref` ≠ null (V-18…V-20, R-01) |
+| G-13 | `policy.profile` khớp cờ tính năng: `study_only` ⇒ adapter ≠ live; trên **live** mọi cờ nhóm C **bắt buộc false bất kể profile** (D-5); `personal_local` ⇒ A/B có thể true (V-18…V-20 vẫn kiểm schema; sản phẩm live không nhắm `riot_approved`) |
 | G-14 | Nếu `overlay.enabled`: `click_through = true`, `exclude_from_capture = true`, `context_isolation = true`, `node_integration = false` (áp dụng cho **cả hai** backend `window`/`overwolf`; với `overwolf` dùng tuỳ chọn tương đương trong manifest/cửa sổ Overwolf và kiểm bằng S-18); `window_locator` chỉ nạp được 4 hàm đọc trong allowlist và package không có `subprocess`/ghi file ngoài `logs/` (R-07, R-15, R-16) |
 | G-15 | `overlay.backend = overwolf` **hoặc** `live.state_source ∈ {gep, hybrid}` ⇒ `policy.profile ∈ {personal_local, riot_approved}` **và** `policy.overwolf_approval_ref ≠ null` **và** `safety.riot_policy_acknowledged = true`; SDK Overwolf chỉ tồn tại trong `code/apps/overlay_overwolf` (và `adapters_gep` nhận dữ liệu qua loopback), **không** có trong package Python live (V-24, V-25) |
 | G-16 | `game_config_tool` **không** được nạp trong tiến trình phiên (không có trong `sys.modules` khi chạy phiên) và không module nào trong `adapters_*`, `window_locator`, `session_manager`, `bootstrap` import nó; tiện ích chạy bằng entry point riêng (V-26) |
+| G-17 | Không field/UI Legend win rate (hay lõi Legend) ở dashboard/overlay/report/meta snapshot (D-6); implement ở P6 | 
+| G-18 | Trong trận (kể cả loading): không theo dõi/hiển thị tướng, đội hình, lõi đối thủ hay thống kê sảnh/người chơi khác; không dự đoán nước đi (D-6); implement ở P6 |
+| G-19 | Không tính MMR/ELO; không nhận diện người chơi bị game ẩn (D-6); implement ở P6 |
 
-Với `simulator` và `replay`, guard kiểm tra tập con: G-01 (phiên bản tương ứng), G-09 (theo V-04), G-10, G-11, **G-13 (phần `study_only`)**, G-16, và với `replay`: G-03/G-04 (không có executor).
+Với `simulator` và `replay`, guard kiểm tra tập con: G-01 (phiên bản tương ứng), G-09 (theo V-04), G-10, G-11, **G-13 (phần `study_only`)**, G-16, và với `replay`: G-03/G-04 (không có executor). G-17…G-19 áp dụng khi có UI/meta/live (P6).
 
 ## 5. Denylist và kiểm tra tĩnh
 

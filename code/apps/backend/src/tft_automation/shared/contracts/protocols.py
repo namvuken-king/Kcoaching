@@ -44,11 +44,14 @@ class FeaturePolicy(Protocol):
 class CatalogReader(Protocol):
     """Decision modules read the catalog through this interface and do not import data_catalog."""
 
-    def champion(self, champion_id: str) -> Champion: ...
+    def champion(self, champion_id: str) -> Champion | None:
+        """Return the champion, or None when the key is unknown (tracked, not an event)."""
 
-    def item(self, item_id: str) -> ItemDef: ...
+    def item(self, item_id: str) -> ItemDef | None:
+        """Return the item, or None when the key is unknown."""
 
-    def augment(self, augment_id: str) -> AugmentDef: ...
+    def augment(self, augment_id: str) -> AugmentDef | None:
+        """Return the augment. Aliases resolve; an unknown key returns None."""
 
     def traits(self) -> tuple[TraitDef, ...]: ...
 
