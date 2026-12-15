@@ -75,15 +75,15 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 
 | Mục | Trạng thái |
 |---|---|
-| Push GitHub | Chủ dự án tạm bỏ qua; làm local theo docs |
-| `gh auth` / WDAC | Có thể chặn `git.exe`, `lint-imports` native trên Windows |
-| Phase tiếp theo | P6 – Live Advisor + Overlay window (chỉ A/B, D-5); điều kiện: `policy_review` có ngày + `riot_policy_acknowledged` |
+| Push GitHub | Public repo đã push (dulwich khi `git.exe` bị WDAC); CI Linux xanh tại `598036f` (407 passed, cov ~92%) |
+| `gh auth` / WDAC | `git.exe` / `lint-imports` native có thể bị WDAC; dùng dulwich + WSL/`ubuntu-latest` |
+| Phase tiếp theo | Đang duyệt lại P1 (có điều kiện) theo D-5/D-6; P0 đã duyệt. P6 live A/B sau khi P1 chốt + `policy_review` có ngày |
 
 ## 2026-12-16 – D-5 / đóng OQ-11 (docs only)
 
 - Live Advisor **chỉ nhóm A/B**; không xây nhóm C trên live. P6 = `personal_local`. Enum `riot_approved` giữ schema/test, không plan xin duyệt.
 - `docs/policy_review.md` = **mẫu** (ngày trống). OQ-09/OQ-15 đóng theo D-5. SAFETY §2.2–§2.3, ROADMAP M6, MODULE/CONFIG/GAMEPLAY/DATA_FLOW/TESTING đồng bộ.
-- Code/test P0 (V-20 / feature_matrix) **chưa** sửa — chờ duyệt nếu cần siết G-13 “C cấm trên live bất kể profile”.
+- Code/test P0 (V-20 / feature_matrix): **đã** siết ở mục “D-5 code P0” bên dưới (không còn “chưa sửa”).
 
 ## 2026-12-16 – D-5 code P0 + D-6 docs
 
@@ -104,5 +104,13 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Safety: `test_readonly_execute_barrier` (replay + live-shaped SUGGEST_ONLY); ghi chú import-linter không tách session→action_controller.
 - Docs: TESTING_PLAN / GUIDE `pip install numpy`; `docs/AUDIT_P1_P5.md`.
 - mypy overrides `pynput`/`uvicorn`/`onnxruntime`: **giữ** (lazy import thật).
+
+## 2026-12-16 – P1 conditional review fixes (feature freeze)
+
+- Determinism: so khớp toàn bộ MatchResult + state cuối; seed 1..8 phân kỳ; E-03 chạy 20 trận × 2.
+- Simulator readings §11.4 confidence=1.0 / weak=false; hypothesis invariants; I-01 9 bước; I-02 surrender đúng 3-5.
+- `validate.py` thêm nhánh trùng id / rỗng / round kind / economy; board A–D/1–7 ghi luật cố định MODULE_SPEC §11.4.
+- Barrier: bootstrap_simulator reject live + replay; docstring boot thật vs controller tay.
+- Gate: xem báo cáo P1 (ruff/mypy/pytest); chờ xác nhận “P1 đã duyệt”.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

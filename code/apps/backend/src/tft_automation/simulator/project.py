@@ -26,7 +26,10 @@ _Star = Literal[1, 2, 3]
 
 
 def build_state(state: MatchState, ctx: SimContext, *, weak: bool) -> GameState:
-    """Simulator readings stay empty. A fault profile can publish weak fields instead."""
+    """Observe fills readings at confidence=1.0 / weak=false (MODULE_SPEC §11.4).
+
+    The weak_fields fault replaces those readings and clears the scalar values.
+    """
     rules = ctx.catalog.economy_rules()
     player = agent(state)
     label = stage_label(state, ctx)
@@ -37,7 +40,6 @@ def build_state(state: MatchState, ctx: SimContext, *, weak: bool) -> GameState:
     nxt = 0
     if player.level < rules.level_max and player.level < len(rules.xp_to_next):
         nxt = rules.xp_to_next[player.level]
-    readings: dict[str, FieldReading] = {}
     gold: int | None = player.gold
     hp: int | None = player.hp
     level: int | None = player.level
@@ -50,6 +52,8 @@ def build_state(state: MatchState, ctx: SimContext, *, weak: bool) -> GameState:
         gold = None
         hp = None
         level = None
+    else:
+        readings = _strong_readings(state, label, player.gold, player.hp, player.level, player.xp)
     built = GameState(
         source=Mode.SIMULATOR,
         session_id=state.session_id,
@@ -81,6 +85,44 @@ def build_state(state: MatchState, ctx: SimContext, *, weak: bool) -> GameState:
     )
     assert_catalog_bounds(built, hp_max=rules.hp_max, max_augments=ctx.offer_count)
     return built
+
+
+def _strong_readings(
+    state: MatchState,
+    label: str | None,
+    gold: int,
+    hp: int,
+    level: int,
+    xp: int,
+) -> dict[str, FieldReading]:
+    readings: dict[str, FieldReading] = {
+        "gold": _strong(gold),
+        "hp": _strong(hp),
+        "level": _strong(level),
+        "xp": _strong(xp),
+        "phase": _strong(state.phase.value),
+    }
+    if label is not None:
+        readings["stage"] = _strong(label)
+    for index, entry in enumerate(state.shop):
+        readings[f"shop_{index}"] = _strong(entry.champion_id)
+    for unit in board_units(agent(state)):
+        readings[f"board_{unit.row}{unit.col}"] = _strong(unit.champion_id)
+    for unit in agent(state).units:
+        if unit.zone == "bench":
+            readings[f"bench_{unit.bench_index}"] = _strong(unit.champion_id)
+    return readings
+
+
+def _strong(value: object) -> FieldReading:
+    return FieldReading(
+        value=value,
+        confidence=1.0,
+        second_best=None,
+        margin=1.0,
+        weak=False,
+        source=ReadingSource.SIMULATOR,
+    )
 
 
 def _weak(value: object) -> FieldReading:

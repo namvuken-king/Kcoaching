@@ -9,7 +9,7 @@ Commit tham chiếu lúc viết: `4971ab1` (+ commit CI-fix tiếp theo nếu c�
 | Phase | Trạng thái code | Gate gần nhất (HISTORY) | Rủi ro chính |
 |---|---|---|---|
 | P0 | Đủ skeleton + FeaturePolicy | coverage cao | V-20 đã siết D-5 |
-| P1 | `data_catalog` + `simulator` | acceptance scripted | Chỉ `fixture_mini`; chưa Data Dragon |
+| P1 | `data_catalog` + `simulator` | CI xanh; đang duyệt lại P1 có điều kiện | Lệch đã ghi (1–7): (1) determinism/E-03 so khớp MatchResult đầy đủ + seed phân kỳ; (2) sim readings confidence=1/weak=false (§11.4); (3) hypothesis invariants thật; (4) I-01 9 bước / I-02 surrender đúng 3-5; (5) validate.py nhánh trùng/rỗng/kind/economy; (6) board A–D/1–7 = luật cố định MODULE_SPEC; (7) barrier reject replay + docstring boot vs tay. Template = ảnh tổng hợp (`tools/synthesize_templates.py` TODO(OQ-06)), chưa sinh từ icon. Chỉ `fixture_mini`; chưa Data Dragon |
 | P2 | session + api + reporting repo | recovery F-xx | — |
 | P3 | scenario + 3 decision thuần | 100% 4 package | OQ-03/OQ-04 vẫn TODO |
 | P4 | action_controller + dashboard khung | E-01 20 trận | WDAC chặn Vitest/rollup local |

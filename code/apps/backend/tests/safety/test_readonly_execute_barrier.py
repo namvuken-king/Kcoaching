@@ -35,6 +35,7 @@ _DATASET = CODE_ROOT / "datasets" / "replay" / "fixture_mini_frames"
 
 
 def test_replay_runtime_is_suggest_only_and_never_executes(tmp_path: Path) -> None:
+    """Boots real replay runtime; SUGGEST_ONLY controller built by hand with BoomExecutor."""
     boot = bootstrap_replay(
         "test",
         config_dir=CONFIG_DIR,
@@ -88,7 +89,7 @@ def test_replay_runtime_is_suggest_only_and_never_executes(tmp_path: Path) -> No
 
 
 def test_live_shaped_controller_never_executes_even_with_group_c_attempt() -> None:
-    """Live bootstrap is P6; live-shaped observe wiring matches replay (SUGGEST_ONLY)."""
+    """No live bootstrap (P6). load() only; SUGGEST_ONLY controller built by hand."""
     with pytest.raises(TftError) as blocked:
         load(
             "live-advisor",
@@ -147,3 +148,11 @@ def test_bootstrap_simulator_rejects_live_and_replay_envs() -> None:
             overrides={"safety.riot_policy_acknowledged": True},
         )
     assert live.value.code is ErrorCode.CFG_INVALID
+    with pytest.raises(TftError) as replay:
+        bootstrap_simulator(
+            "test",
+            config_dir=CONFIG_DIR,
+            environ={},
+            overrides={"adapter.type": "replay"},
+        )
+    assert replay.value.code is ErrorCode.CFG_INVALID

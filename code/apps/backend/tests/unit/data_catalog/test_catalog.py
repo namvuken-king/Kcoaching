@@ -192,6 +192,131 @@ def test_missing_alias_file(tmp_path: Path) -> None:
     assert caught.value.code is ErrorCode.CATALOG_MISSING
 
 
+def test_validate_duplicate_and_empty_lists() -> None:
+    from tft_automation.data_catalog.validate import validate_catalog
+    from tft_automation.shared.contracts.catalog import RecipeDef
+
+    parts = _validate_parts()
+    with pytest.raises(TftError) as empty:
+        validate_catalog(**{**parts, "champions": ()})
+    assert any("champion list is empty" in row for row in empty.value.context["problems"])
+    dup = list(parts["champions"])
+    dup.append(dup[0])
+    with pytest.raises(TftError) as caught:
+        validate_catalog(**{**parts, "champions": tuple(dup)})
+    assert any("duplicate champion" in row for row in caught.value.context["problems"])
+    with pytest.raises(TftError) as recipes:
+        validate_catalog(
+            **{
+                **parts,
+                "recipes": (
+                    RecipeDef(components=("i_bow",), result="i_rage"),
+                    RecipeDef(components=("i_bow", "i_rage"), result="i_rage"),
+                ),
+            }
+        )
+    text = " ".join(recipes.value.context["problems"])
+    assert "needs two components" in text
+    assert "not kind component" in text
+
+
+def test_validate_round_kind_and_stage(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    (root / "round_schedule.yaml").write_text(
+        'rounds:\n  - {stage: "bad", kind: BOGUS}\n  - {stage: "1-1", kind: PVE}\n'
+        '  - {stage: "1-1", kind: PVP}\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(TftError) as caught:
+        load_local(root, alias_file=_ALIAS, requested_version="latest", fail_on_unknown_key=False)
+    text = " ".join(caught.value.context["problems"])  # type: ignore[arg-type]
+    assert "not <stage>-<round>" in text
+    assert "kind" in text
+    assert "duplicate round" in text
+
+
+def test_validate_economy_limits(tmp_path: Path) -> None:
+    from tft_automation.data_catalog.validate import validate_catalog
+
+    parts = _validate_parts()
+    economy = parts["economy"].model_copy(  # type: ignore[union-attr]
+        update={
+            "bench_size": 0,
+            "shop_size": 0,
+            "hp_max": 0,
+            "copies_per_star": 1,
+            "max_items_per_unit": 0,
+            "start_level": 99,
+            "start_hp": 0,
+            "interest_step": 0,
+            "carousel_option_count": 0,
+            "item_choice_count": 0,
+            "item_select_seconds": 0,
+            "xp_to_next": (0, 1),
+            "pool_by_cost": {2: 3},
+        }
+    )
+    with pytest.raises(TftError) as caught:
+        validate_catalog(**{**parts, "economy": economy})
+    text = " ".join(caught.value.context["problems"])
+    assert "bench_size, shop_size, and hp_max must be positive" in text
+    assert "copies_per_star" in text
+    assert "start_level" in text
+    assert "start_hp" in text
+    assert "interest_step" in text
+    assert "item_select_seconds" in text
+    assert "pool_by_cost keys must be 1..N" in text
+    root = _copy(tmp_path)
+    economy_text = (root / "economy_rules.yaml").read_text(encoding="utf-8")
+    (root / "economy_rules.yaml").write_text(
+        economy_text.replace("bench_size: 9", "bench_size: 0").replace(
+            "shop_size: 5", "shop_size: 0"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(TftError) as yaml_case:
+        load_local(root, alias_file=_ALIAS, requested_version="latest", fail_on_unknown_key=False)
+    assert any(
+        "bench_size" in row or "shop_size" in row for row in yaml_case.value.context["problems"]
+    )
+
+
+def test_validate_empty_recipes_and_rounds(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    (root / "recipes.yaml").write_text("recipes: []\n", encoding="utf-8")
+    with pytest.raises(TftError) as recipes:
+        load_local(root, alias_file=_ALIAS, requested_version="latest", fail_on_unknown_key=False)
+    assert any("recipes list is empty" in row for row in recipes.value.context["problems"])
+    root2 = _copy(tmp_path / "b")
+    (root2 / "round_schedule.yaml").write_text("rounds: []\n", encoding="utf-8")
+    with pytest.raises(TftError) as rounds:
+        load_local(root2, alias_file=_ALIAS, requested_version="latest", fail_on_unknown_key=False)
+    assert any("round_schedule is empty" in row for row in rounds.value.context["problems"])
+
+
+def _validate_parts() -> dict[str, object]:
+    catalog = load_local(
+        _MINI, alias_file=_ALIAS, requested_version="latest", fail_on_unknown_key=False
+    )
+    items = tuple(catalog.item(item_id) for item_id in catalog.item_ids())
+    augments = tuple(catalog.augment(aug_id) for aug_id in catalog.augment_ids())
+    assert all(item is not None for item in items)
+    assert all(aug is not None for aug in augments)
+    return {
+        "tft_set": catalog.tft_set,
+        "champions": catalog.champions(),
+        "items": items,
+        "recipes": catalog.recipes(),
+        "groups": catalog.effect_groups(),
+        "augments": augments,
+        "traits": catalog.traits(),
+        "rounds": catalog.round_schedule(),
+        "economy": catalog.economy_rules(),
+        "aliases": (),
+        "old_season": catalog.old_season_classes(),
+    }
+
+
 def _copy(tmp_path: Path) -> Path:
     dest = tmp_path / "set"
     shutil.copytree(_MINI, dest)

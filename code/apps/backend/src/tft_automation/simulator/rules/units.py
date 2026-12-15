@@ -1,4 +1,7 @@
-"""Bench, board, star merge, and sell. Board geometry is rows A-D and columns 1-7."""
+"""Bench, board, star merge, and sell.
+
+Board geometry (rows A-D, columns 1-7) is fixed TFT law — see MODULE_SPEC §11.4.
+"""
 
 from tft_automation.shared.enums import ActionType
 from tft_automation.shared.models.units import BenchSlot, BoardPos

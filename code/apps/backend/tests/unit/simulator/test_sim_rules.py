@@ -75,7 +75,11 @@ def test_buy_place_sell_reroll_and_xp() -> None:
     adapter, loaded, catalog = _boot()
     state = _until(adapter, lambda row: row.phase is Phase.PLANNING and row.stage is not None)
     assert state.players_alive == loaded.config.simulator.bot_count + 1
-    assert state.readings == {}
+    assert state.readings
+    assert state.readings["gold"].confidence == 1.0
+    assert state.readings["gold"].weak is False
+    assert state.readings["hp"].weak is False
+    assert state.readings["level"].weak is False
     assert len(state.shop) == catalog.economy_rules().shop_size
     assert len(state.bench) == catalog.economy_rules().bench_size
     bought = _exec(adapter, BuyChampionParams(type=ActionType.BUY_CHAMPION, shop_slot=0))

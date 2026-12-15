@@ -1,8 +1,10 @@
 """Full matches, faults, determinism, and post-tick invariants."""
 
-import random
+import json
 
 import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 from tests.support import CODE_ROOT, load
 
 from tft_automation.data_catalog.loader import load_catalog, load_local
@@ -28,6 +30,7 @@ from tft_automation.shared.models.game_state import GameState
 from tft_automation.shared.models.results import MatchResult
 from tft_automation.shared.models.units import BoardPos
 from tft_automation.simulator.adapter import SimulatorAdapter
+from tft_automation.simulator.invariants import collect_problems
 from tft_automation.simulator.scripted import run_scripted_match
 
 pytestmark = pytest.mark.unit
@@ -65,14 +68,20 @@ def test_scripted_match_surrenders_with_living_placement() -> None:
     state = adapter.observe().state
     GameState.model_validate(state.model_dump())
     assert state.phase is Phase.GAME_OVER
-    assert state.readings == {}
+    _assert_strong_readings(state)
 
 
-def test_same_seed_matches_ignoring_nothing_but_is_stable() -> None:
-    left = _scripted(21)
-    right = _scripted(21)
-    assert _comparable(left) == _comparable(right)
-    assert _scripted(22).placement == _scripted(22).placement
+def test_same_seed_full_match_result_and_final_state() -> None:
+    left_result, left_state = _scripted_pair(21)
+    right_result, right_state = _scripted_pair(21)
+    assert _comparable(left_result) == _comparable(right_result)
+    assert _state_fingerprint(left_state) == _state_fingerprint(right_state)
+
+
+def test_different_seeds_produce_divergent_results() -> None:
+    fingerprints = [_comparable(_scripted(seed)) for seed in range(1, 9)]
+    unique = {json.dumps(row, sort_keys=True) for row in fingerprints}
+    assert len(unique) >= 2
 
 
 def test_surrender_placement_counts_the_living() -> None:
@@ -181,22 +190,26 @@ def test_fault_profile_ignored_outside_test_environment() -> None:
     )
 
 
-def test_property_invariants_hold_after_random_actions() -> None:
+@given(actions=st.lists(st.integers(min_value=0, max_value=7), min_size=1, max_size=24))
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+def test_property_invariants_hold_after_random_actions(actions: list[int]) -> None:
     adapter, _loaded, _catalog = _boot()
-    picker = random.Random(5)
-    for step in range(40):
+    engine = adapter._engine  # property probe of match invariants
+    assert engine is not None
+    assert collect_problems(engine.state, engine.context) == []
+    for kind in actions:
         state = adapter.observe().state
         _assert_visible(state)
+        assert collect_problems(engine.state, engine.context) == []
         if state.phase is Phase.GAME_OVER:
             break
-        kind = picker.randrange(8)
         if kind == 0:
             adapter.tick()
         elif kind == 1:
             adapter.execute(
                 _intent(
                     state,
-                    BuyChampionParams(type=ActionType.BUY_CHAMPION, shop_slot=picker.randrange(6)),
+                    BuyChampionParams(type=ActionType.BUY_CHAMPION, shop_slot=kind % 5),
                 )
             )
         elif kind == 2:
@@ -214,16 +227,14 @@ def test_property_invariants_hold_after_random_actions() -> None:
             adapter.execute(
                 _intent(
                     state,
-                    SelectAugmentParams(type=ActionType.SELECT_AUGMENT, index=picker.randrange(4)),
+                    SelectAugmentParams(type=ActionType.SELECT_AUGMENT, index=kind % 3),
                 )
             )
         elif kind == 4:
             adapter.execute(
                 _intent(
                     state,
-                    PickCarouselParams(
-                        type=ActionType.PICK_CAROUSEL, option_index=picker.randrange(5)
-                    ),
+                    PickCarouselParams(type=ActionType.PICK_CAROUSEL, option_index=kind % 4),
                 )
             )
         elif kind == 5:
@@ -238,8 +249,8 @@ def test_property_invariants_hold_after_random_actions() -> None:
             )
         else:
             adapter.tick()
+        assert collect_problems(engine.state, engine.context) == []
         _assert_visible(adapter.observe().state)
-        assert step >= 0
 
 
 def _assert_visible(state: GameState) -> None:
@@ -251,6 +262,16 @@ def _assert_visible(state: GameState) -> None:
         assert state.gold >= 0
     if state.level is not None:
         assert len(state.board) <= state.level
+    if state.readings and "gold" in state.readings and not state.readings["gold"].weak:
+        _assert_strong_readings(state)
+
+
+def _assert_strong_readings(state: GameState) -> None:
+    assert state.readings
+    for key in ("gold", "hp", "level", "phase"):
+        reading = state.readings[key]
+        assert reading.confidence == 1.0
+        assert reading.weak is False
 
 
 def _comparable(result: MatchResult) -> dict[str, object]:
@@ -262,10 +283,23 @@ def _comparable(result: MatchResult) -> dict[str, object]:
     return payload
 
 
+def _state_fingerprint(state: GameState) -> dict[str, object]:
+    payload = state.model_dump(mode="json")
+    payload.pop("ts")
+    payload.pop("session_id")
+    payload.pop("match_id")
+    return payload
+
+
 def _scripted(seed: int) -> MatchResult:
+    return _scripted_pair(seed)[0]
+
+
+def _scripted_pair(seed: int) -> tuple[MatchResult, GameState]:
     adapter, loaded, catalog = _boot()
     adapter.start_match(seed)
-    return run_scripted_match(adapter, loaded.config, catalog)
+    result = run_scripted_match(adapter, loaded.config, catalog)
+    return result, adapter.observe().state
 
 
 def _boot(extra: dict[str, object] | None = None) -> tuple[SimulatorAdapter, object, object]:

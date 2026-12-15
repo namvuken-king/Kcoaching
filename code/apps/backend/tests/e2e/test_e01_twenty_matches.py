@@ -85,9 +85,11 @@ def test_e01_twenty_matches(tmp_path: Path) -> None:
         assert (reports / f"{session_id}.{suffix}").is_file()
 
 
-def test_e03_two_matches_repeat(tmp_path: Path) -> None:
-    first = _session(tmp_path / "a", matches=2, seeds=(1, 2))[1]
-    second = _session(tmp_path / "b", matches=2, seeds=(1, 2))[1]
+def test_e03_twenty_matches_repeat(tmp_path: Path) -> None:
+    seeds = tuple(range(1, 21))
+    first = _session(tmp_path / "a", matches=20, seeds=seeds)[1]
+    second = _session(tmp_path / "b", matches=20, seeds=seeds)[1]
+    assert len(first) == 20
     assert [_comparable(item) for item in first] == [_comparable(item) for item in second]
 
 
