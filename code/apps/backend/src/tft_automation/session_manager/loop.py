@@ -103,8 +103,9 @@ class SessionLoop(StepOps, FaultOps):
         self._signals = []
         self._last_state = None
         self._pending = None
-        self._stable_hash = ""
+        self._stable_marker = None
         self._stable_for = 0.0
+        self._last_stage_label = None
         self._phase_elapsed = 0.0
         self._rejections = 0
         self._errors = 0
@@ -212,13 +213,13 @@ class SessionLoop(StepOps, FaultOps):
 
     def _open(self, request: StartSessionRequest) -> None:
         self._request_seeds = request.seeds
-        self._dispatch(SmEvent.START_SESSION, {CONFIG_VALID: True})
         self._session_id = "ses_" + new_ulid(int(self._clock().timestamp() * 1000))
         self._logger = self._base_logger.child(
             module="session_manager",
             session_id=self._session_id,
         )
         self._record = self._new_record()
+        self._dispatch(SmEvent.START_SESSION, {CONFIG_VALID: True})
         try:
             self._source.open(AdapterContext(self._session_id, self._config_hash))
             self._dispatch(SmEvent.INIT_OK, {STARTUP_OK: True})
@@ -242,12 +243,15 @@ class SessionLoop(StepOps, FaultOps):
                     )
                 )
                 self._close()
-                self.machine.state = SessionState.IDLE
                 return
             self._step()
 
     def _step(self) -> None:
-        if self._halt_requested and self.machine.state not in _TERMINAL:
+        # §5.1: STOP_REQUESTED also applies from SESSION_END and ERROR (not only in-progress).
+        if self._halt_requested and self.machine.state not in {
+            SessionState.STOPPED,
+            SessionState.IDLE,
+        }:
             self._enter_stop()
             return
         if self.machine.state in _TERMINAL:
@@ -383,9 +387,7 @@ class SessionLoop(StepOps, FaultOps):
 
 def _scenario_id(path: str) -> str:
     name = path.replace("\\", "/").rstrip("/").split("/")[-1]
-    if "." in name:
-        return name.rsplit(".", 1)[0]
-    return name or "default"
+    return name.rsplit(".", 1)[0] if "." in name else (name or "default")
 
 
 def _unexpected(exc: Exception) -> TftError:

@@ -104,16 +104,23 @@ def context(
     state: GameState,
     scenario: Scenario | None = None,
     *,
-    surrender_at: str | None = "3-5",
+    surrender_at: str | None = None,
     can_surrender: bool = True,
     ttl: int = 5,
     engine: ScenarioEngine | None = None,
 ) -> DecisionContext:
+    from tests.support import load
+
     active = engine or fresh_engine()
     plan = mini_scenario() if scenario is None else scenario
+    stage = (
+        surrender_at
+        if surrender_at is not None
+        else load("test").config.scenario.surrender_at_stage
+    )
     return DecisionContext(
         catalog=active.catalog,
-        directive=active.directive(state, plan, surrender_at=surrender_at),
+        directive=active.directive(state, plan, surrender_at=stage),
         params=active.params(plan, ttl),
         capabilities=Capabilities(can_surrender=can_surrender),
     )

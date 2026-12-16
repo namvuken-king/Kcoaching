@@ -1,4 +1,4 @@
-"""Simulator composition root. The session loop and executor wiring arrive in P2."""
+"""Simulator composition root: config, guard, and EXECUTE wiring for the sim branch."""
 
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -39,10 +39,9 @@ def bootstrap_simulator(
     sinks: Sequence[EventSink] | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> SimulatorBoot:
-    """Load config, build FeaturePolicy, logging, and the startup guard.
+    """Load config, FeaturePolicy, logging, and the startup guard.
 
-    The executable adapter stays None until the P2 session loop.
-    P1 builds it from the demo and tests.
+    ``build_simulator_runtime`` attaches the adapter, DecisionPipeline, and ActionController.
     This entry rejects every non-simulator adapter.
     """
     moment = clock or (lambda: datetime.now(UTC))

@@ -2,7 +2,7 @@
 
 TFT Automation: a simulator-first coaching toolchain with a read-only live advisor.
 
-**Status:** Feature freeze (D-5/D-6). **P0 and P1 are approved** (`0094a9b`). P2–P5 have code and are under re-review. No meta_sync / Data Dragon / P6 until the current phase is approved.
+**Status:** Feature freeze (D-5/D-6). **P0 and P1 are approved** (`0094a9b`). **P2 is under conditional re-review** (fixes in progress / awaiting “P2 đã duyệt”). P3–P5 have code, waiting review. No meta_sync / Data Dragon / P6 until approved.
 
 ## Where things live
 

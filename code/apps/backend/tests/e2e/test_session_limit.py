@@ -49,6 +49,10 @@ def test_twenty_empty_matches_hit_the_limit(tmp_path: Path) -> None:
     assert record.session_end_reason is SessionEndReason.LIMIT_REACHED
     assert record.matches_done == 20
     assert controller.routed == []
+    types = [event.type.value for event in sink.snapshot()]
+    assert types.count("MATCH_STARTED") == 20
+    ended_at = types.index("SESSION_ENDED")
+    assert "MATCH_STARTED" not in types[ended_at:]
     _stored, matches = runtime.repository.load_session(record.session_id)
     assert len(matches) == 20
     assert {item.match_end_reason for item in matches} == {MatchEndReason.ELIMINATED}

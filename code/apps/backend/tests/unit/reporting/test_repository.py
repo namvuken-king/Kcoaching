@@ -61,13 +61,33 @@ def _record() -> SessionRecord:
 def test_save_is_atomic_and_idempotent(tmp_path: Path) -> None:
     repository = ResultRepository(tmp_path, write_retries=2)
     repository.save_match_result(_result())
-    repository.save_match_result(_result())
+    first = (tmp_path / "matches" / "m1.json").read_text(encoding="utf-8")
+    # Same match_id, different payload: first write wins (idempotent by id).
+    changed = _result().model_copy(update={"placement": 1})
+    repository.save_match_result(changed)
+    assert (tmp_path / "matches" / "m1.json").read_text(encoding="utf-8") == first
     repository.save_session_record(_record())
     stored, matches = repository.load_session("s1")
     assert stored.session_id == "s1"
     assert matches[0].placement == 8
     assert list(tmp_path.rglob("*.tmp")) == []
     assert (tmp_path / "matches" / "m1.json").is_file()
+
+
+def test_failed_replace_leaves_no_partial_dest(tmp_path: Path) -> None:
+    def boom(src: Path, dest: Path) -> None:
+        del src, dest
+        raise OSError("interrupted")
+
+    repository = ResultRepository(tmp_path, write_retries=0, replace=boom)
+    with pytest.raises(TftError) as caught:
+        repository.save_match_result(_result())
+    assert caught.value.code is ErrorCode.STORAGE_WRITE_FAILED
+    assert not (tmp_path / "matches" / "m1.json").exists()
+    assert list(tmp_path.rglob("*.tmp")) == []
+    pending = tmp_path / "pending" / "m1.json"
+    assert pending.is_file()
+    assert MatchResult.model_validate_json(pending.read_text(encoding="utf-8")).placement == 8
 
 
 def test_failed_replace_retries_then_succeeds(tmp_path: Path) -> None:

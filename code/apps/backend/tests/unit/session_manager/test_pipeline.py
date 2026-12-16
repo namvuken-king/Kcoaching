@@ -179,10 +179,13 @@ def test_bootstrap_builds_a_live_pipeline(tmp_path: object) -> None:
 
 
 def _pipeline() -> DecisionPipeline:
+    from tests.support import load
+
+    surrender = load("test").config.scenario.surrender_at_stage
     return DecisionPipeline(
         catalog=mini_catalog(),
         scenario=mini_scenario(),
-        surrender_at="3-5",
+        surrender_at=surrender,
         capabilities=Capabilities(can_surrender=True),
         engine=fresh_engine(),
     )

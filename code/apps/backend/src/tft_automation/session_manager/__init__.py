@@ -1,4 +1,4 @@
-"""Session lifecycle, state machine, and the empty decision pipeline."""
+"""Session lifecycle, state machine, and DecisionPipeline (stub when unloaded)."""
 
 from tft_automation.session_manager.manager import SessionManager
 from tft_automation.session_manager.pipeline import DecisionPipeline

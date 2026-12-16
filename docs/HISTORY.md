@@ -77,7 +77,7 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 |---|---|
 | Push GitHub | Public repo; dulwich khi `git.exe` bị WDAC. P1 duyệt tại `0094a9b` |
 | `gh auth` / WDAC | `git.exe` / `lint-imports` native có thể bị WDAC; dùng dulwich + WSL/`ubuntu-latest` |
-| Phase tiếp theo | **P0, P1 đã duyệt.** P2–P5 có code, đang duyệt lại (feature freeze). P6 live A/B sau khi các phase đóng + `policy_review` có ngày |
+| Phase tiếp theo | **P0, P1 đã duyệt.** P2 đang duyệt có điều kiện (fix stale/RV-02/…). P3–P5 chờ duyệt. Feature freeze. |
 
 ## 2026-12-16 – D-5 / đóng OQ-11 (docs only)
 
@@ -117,5 +117,14 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - **P1 đã duyệt** (commit `0094a9b`). Kiểm tra độc lập Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+safety 398 passed, full 412 passed/1 skipped, cov 92.66%.
 - **P0, P1 đã duyệt**; P2–P5 có code, đang duyệt lại. Feature freeze giữ.
 - Đối chiếu P2 (không sửa code): ROADMAP §P2 DoD phần lớn Đạt; test yếu ở transition tự tham chiếu RULES, atomic/idempotent overclaim, thiếu spy RV-02 / OpenAPI / F-22 / RoundMilestone SM. Chi tiết `AUDIT_P1_P5.md`.
+
+## 2026-12-16 – P2 conditional review fixes (feature freeze)
+
+- Stale: budget = `stale_state_seconds` + độ dài phase; test base config (không SHORT) → LIMIT_REACHED; F-04 freeze thật vẫn STATE_STALE.
+- Transition: fixture §5.1 độc lập; guard=false + illegal matrix; LIMIT latch qua RESULT_RECORDED; bỏ gán IDLE trực tiếp.
+- RV-02: SM emit MATCH_ENDED / ROUND_MILESTONE; spy sole source; POOL_EXHAUSTED = simulator domain log (DATA_FLOW).
+- OpenAPI I-07, repository mid-fail/idempotent/pending, STOP live loop (kể cả SESSION_END/ERROR) với latency ≤ config budget.
+- E-06 không MATCH_STARTED N+1; E-09 chỉ STOPPED; hotkey/literals từ config; F-22 defer P5/P6; FR-18 SIGINT/`serve` ghi nợ.
+- Gate: xem báo cáo P2; chờ “P2 đã duyệt”.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

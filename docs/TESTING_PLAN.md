@@ -159,7 +159,7 @@ Dùng `simulator.fault_injection` (chỉ `test`) và fake adapter. Mỗi case kh
 | F-19 | Worker nhận diện treo/chết giữa chừng | `INFERENCE_TIMEOUT` (TRANSIENT) → `INFERENCE_WORKER_CRASHED` → restart, fallback CPU, `INFERENCE_WORKER_RESTARTED`; ≤ `max_restarts` rồi `RECOVERY_EXHAUSTED` (R-11) |
 | F-20 | Model ONNX lệch hợp đồng (sai số kênh/danh sách lớp) | `MODEL_CONTRACT_MISMATCH` (FATAL) lúc nạp; không chạy (R-05) |
 | F-21 | Trường weak / chưa đủ N frame | State không đổi; Decision ra `NOOP FIELD_WEAK`; UI hiện "chưa nhận chắc"; không gợi ý từ trường weak (R-05) |
-| F-22 | Không có state hợp lệ quá `no_valid_state_seconds` | `NO_VALID_STATE`: S/R → RECOVERING; L → cảnh báo + ẩn gợi ý (R-11) |
+| F-22 | Không có state hợp lệ quá `no_valid_state_seconds` | `NO_VALID_STATE`: S/R → RECOVERING; L → cảnh báo + ẩn gợi ý (R-11). **Phase:** watchdog S/R ở **P5** (cần recognition); phần live (cảnh báo, ẩn gợi ý) ở **P6**. Không bắt buộc trong P2. |
 | F-23 | Mất stream capture lặp lại | Mở lại với backoff; `CAPTURE_REOPENED` log lần 1 rồi mỗi `reopen_log_every` lần (R-11) |
 | F-24 | Tên/ID chưa có trong catalog hoặc lớp mùa cũ | weak + `UNKNOWN_CATALOG_KEY` (sample có lọc); không throw (R-09) |
 | F-25 | Không tìm thấy cửa sổ / không borderless | `ADAPTER_UNAVAILABLE` (TRANSIENT) / cảnh báo `not_borderless`; hệ thống **không** sửa file game (R-15) |

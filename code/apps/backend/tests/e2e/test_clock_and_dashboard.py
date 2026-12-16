@@ -38,7 +38,7 @@ def test_e09_api_start_shows_state_and_stop_stays_available(tmp_path: Path) -> N
     from fastapi.testclient import TestClient
 
     sink_overrides = dict(SHORT)
-    sink_overrides["session.max_matches_per_session"] = 1
+    sink_overrides["session.max_matches_per_session"] = 20
     sink_overrides["logging.dir"] = str(tmp_path / "logs")
     ready = bootstrap_simulator(
         "test",
@@ -71,11 +71,18 @@ def test_e09_api_start_shows_state_and_stop_stays_available(tmp_path: Path) -> N
         assert snapshot["state"] == "IDLE"
         socket.send_text("ping")
         assert socket.receive_json()["type"] == "ack"
-    started = client.post("/api/session/start", json={"seeds": [1]})
+    before = client.get("/api/session").json()
+    assert before["state"] == "IDLE"
+    started = client.post("/api/session/start", json={"seeds": list(range(1, 21))})
     assert started.status_code == 200
+    mid = started.json()
+    assert mid.get("session_id")
+    assert mid.get("running") is True or mid["state"] not in {"IDLE"}
     stopped = client.post("/api/session/stop")
     assert stopped.status_code == 200
-    assert stopped.json()["state"] in {"STOPPED", "IDLE", "SESSION_END", "ERROR"}
+    body = stopped.json()
+    assert body.get("session_end_reason") == "STOPPED"
+    assert body["state"] in {"STOPPED", "IDLE"}
 
 
 def test_e09_playwright_spec_is_optional() -> None:

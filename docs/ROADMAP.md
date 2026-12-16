@@ -68,6 +68,7 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 | `bootstrap` | Nối nhánh `simulator` (chưa có ActionController: dùng stub) |
 **Acceptance**: phiên N trận chạy với "quyết định rỗng" (trận kết thúc do bot đối thủ/đầu hàng tay); bảng transition 100%; STOP ở mọi state (E-04 phiên bản rút gọn); giới hạn trận (E-06); recovery F-01…F-04 qua fake adapter; `MatchResult` lưu nguyên tử.
 **Phụ thuộc**: P1.
+**Ghi chú**: F-22 không thuộc DoD P2 — watchdog S/R ở P5; live ở P6. FR-18 SIGINT → STOP + CLI `serve` API: nếu chưa có entry point thì ghi nợ (xem AUDIT).
 
 ## P3 – Scenario + Decision modules
 | Module | Task |
@@ -102,7 +103,7 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 | `session_manager` | Chế độ observe hoàn chỉnh (OBSERVE_RESYNC) |
 | `bootstrap` | Nhánh `replay` (executor=null) |
 | CLI | `benchmark` + so baseline |
-**Acceptance (M5)**: dataset ≥ 500 frame có nhãn; NFR-05 đạt hoặc có báo cáo khoảng cách + kế hoạch; B-03, B-04; I-03, I-04; F-06, F-14; test "không đoán".
+**Acceptance (M5)**: dataset ≥ 500 frame có nhãn; NFR-05 đạt hoặc có báo cáo khoảng cách + kế hoạch; B-03, B-04; I-03, I-04; F-06, F-14; test "không đoán". **F-22** (`NO_VALID_STATE` watchdog S/R) làm ở P5 (cần recognition).
 **Phụ thuộc**: P4 (SUGGEST_ONLY, Decision), P2 (observe).
 
 ## P6 – Live Advisor + Overlay (chỉ A/B, D-5)
@@ -119,7 +120,7 @@ P5 phụ thuộc P4 ở chỗ dùng chung state machine (observe), Decision và 
 | `safety_guard` | `assertStartup` đầy đủ G-01…G-16; trên live **mọi** cờ C = false bất kể profile (G-13 / D-5) |
 | `api` | `/ws/advisor`, `/ws/state` (health/warning) — không ingest GEP |
 | `bootstrap` | Nhánh `live_advisor` (không nạp `simulator`, không dựng feature C) |
-**Acceptance (M6)**: I-05, I-11 (không Suggestion nhóm C), I-16, I-17; B-05, B-07; **S-01…S-14 và S-16…S-22 xanh**, S-15 hoàn tất; demo replay/FakeCapture; trên game thật (sau khi điền ngày `policy_review`) chỉ quan sát + A/B.
+**Acceptance (M6)**: I-05, I-11 (không Suggestion nhóm C), I-16, I-17; B-05, B-07; **S-01…S-14 và S-16…S-22 xanh**, S-15 hoàn tất; demo replay/FakeCapture; trên game thật (sau khi điền ngày `policy_review`) chỉ quan sát + A/B. **F-22 live** (cảnh báo + ẩn gợi ý) làm ở P6.
 **Phụ thuộc**: P5; điều kiện `policy_review` ngày + `riot_policy_acknowledged`.
 
 ## P7 – Reporting đầy đủ + hardening

@@ -220,6 +220,7 @@ interface Event {
 | Quyết định/hành động | `INTENT_CREATED` | `session_manager` (DecisionPipeline) |
 | Quyết định/hành động | `INTENT_REJECTED`, `INTENT_EXECUTED`, `INTENT_FAILED`, `SUGGESTION_PUBLISHED`, `FEATURE_DISABLED_BY_POLICY` (mẫu thưa) | `action_controller` |
 | Quyết định/hành động | `AUGMENT_OFFERED`, `AUGMENT_SELECTED`, `AUGMENT_TIMEOUT`, `POOL_EXHAUSTED` (từ `Diagnostic`) | `session_manager` |
+| Simulator (domain log, không phải lifecycle RV-02) | `POOL_EXHAUSTED` khi shop rút hết pool (`simulator/rules/shop.py`) | `simulator` — khác với `POOL_EXHAUSTED` lifecycle/Diagnostic do Session Manager phát |
 | Giám sát | `NO_VALID_STATE` (không có state hợp lệ quá `recognition.no_valid_state_seconds`), `ADVISE_LIMIT_REACHED` | `session_manager` |
 | Sức khoẻ | `HEALTH_SUMMARY` (định kỳ `logging.health_summary_seconds`: mỗi trường cập nhật lần cuối khi nào/bao nhiêu lần, số frame, weak rate, latency, restarts) | `app_logging` (HealthReporter, các module đăng ký probe) |
 | Lỗi/phục hồi | `ERROR_RAISED`, `RECOVERY_STARTED`, `RECOVERY_SUCCEEDED`, `RECOVERY_EXHAUSTED` | `session_manager` |

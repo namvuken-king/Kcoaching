@@ -89,12 +89,15 @@ class StepOps(LoopFields):
 
     def _step_play(self) -> None:
         if self._consume("MATCH_ENDED"):
+            self._note_match_ended("lifecycle")
             self._dispatch(SmEvent.MATCH_ENDED, {MATCH_OVER: True})
             return
         state = self._observe()
         if state.phase is Phase.GAME_OVER:
+            self._note_match_ended("phase")
             self._dispatch(SmEvent.MATCH_ENDED, {MATCH_OVER: True})
             return
+        self._note_round_milestone(state)
         target = phase_state(state.phase)
         if target is None or target is self.machine.state:
             self._check_stale(state)
@@ -133,6 +136,16 @@ class StepOps(LoopFields):
         )
         self._repository.save_match_result(stamped)
         self._remember(stamped.match_id)
+        for mark in stamped.timeline:
+            self._emit(
+                EventType.ROUND_MILESTONE,
+                {
+                    "match_id": stamped.match_id,
+                    "stage": mark.stage,
+                    "kind": mark.kind.value,
+                    "tick": mark.tick,
+                },
+            )
         self._emit(EventType.RESULT_RECORDED, {"match_id": stamped.match_id})
         guards = self._record_guards()
         if guards.get(ADVISE_LIMIT, False):
@@ -166,8 +179,23 @@ class StepOps(LoopFields):
 
     def _begin_match(self) -> bool:
         if self._guard.check_run_limit(self._matches_done) is RunLimitStatus.LIMIT_REACHED:
+            # Defensive latch: primary path is RESULT_RECORDED[limit] from RECORDING (§5.1).
             self._end_reason = SessionEndReason.LIMIT_REACHED
-            self.machine.state = SessionState.SESSION_END
+            if self.machine.state is not SessionState.RECORDING:
+                prior = self.machine.state
+                self.machine.state = SessionState.RECORDING
+                self._emit(
+                    EventType.STATE_TRANSITION,
+                    {
+                        "from": prior.value,
+                        "to": SessionState.RECORDING.value,
+                        "event": SmEvent.RESULT_RECORDED.value,
+                    },
+                )
+            self._dispatch(
+                SmEvent.RESULT_RECORDED,
+                {LIMIT_REACHED: True, MATCHES_REMAINING: False, ADVISE_LIMIT: False},
+            )
             return False
         seed = self._seed_for_next()
         handle = cast(ExecutableAdapter, self._source).start_match(seed)
@@ -176,7 +204,7 @@ class StepOps(LoopFields):
         self._match_seed = seed
         self._match_index = self._matches_done + 1
         self._started_at = self._clock().isoformat()
-        self._stable_hash = ""
+        self._stable_marker = None
         self._stable_for = 0.0
         self._logger = self._logger.child(module="session_manager", match_id=handle.match_id)
         self._emit(EventType.MATCH_STARTED, {"match_id": handle.match_id, "seed": seed})
@@ -192,6 +220,7 @@ class StepOps(LoopFields):
                 EventType.SURRENDER_TRIGGERED,
                 {"match_id": state.match_id, "stage": stage},
             )
+            self._note_match_ended("surrender")
             self._dispatch(
                 SmEvent.SURRENDER_TRIGGERED,
                 {SURRENDER_ALLOWED: self._config.adapter.type is Mode.SIMULATOR},
@@ -223,17 +252,51 @@ class StepOps(LoopFields):
         return self._observe().phase in phases
 
     def _check_stale(self, state: GameState) -> None:
-        if state.state_hash != self._stable_hash:
-            self._stable_hash = state.state_hash
+        """Freeze = same phase/stage/hash longer than phase budget + stale_state_seconds."""
+        stage = None if state.stage is None else state.stage.label
+        marker = (state.phase, stage, state.state_hash)
+        if marker != self._stable_marker:
+            self._stable_marker = marker
             self._stable_for = 0.0
             return
-        if self._stable_for >= self._config.monitoring.stale_state_seconds:
+        budget = self._config.monitoring.stale_state_seconds + self._phase_budget(state.phase)
+        if self._stable_for >= budget:
             raise TftError(
                 ErrorCode.STATE_STALE,
                 ErrorClass.RECOVERABLE,
-                {"seconds": self._stable_for},
+                {"seconds": self._stable_for, "budget": budget, "phase": state.phase.value},
                 message="game state stopped changing",
             )
+
+    def _phase_budget(self, phase: Phase) -> float:
+        sim = self._config.simulator
+        if phase is Phase.PLANNING:
+            return float(sim.planning_seconds)
+        if phase is Phase.COMBAT:
+            return float(sim.combat_seconds)
+        if phase is Phase.CAROUSEL:
+            return float(sim.carousel_seconds)
+        if phase is Phase.AUGMENT_SELECT:
+            return float(sim.augment_select_seconds)
+        return 0.0
+
+    def _note_match_ended(self, source: str) -> None:
+        self._emit(
+            EventType.MATCH_ENDED,
+            {"match_id": self._match_id, "source": source},
+        )
+
+    def _note_round_milestone(self, state: GameState) -> None:
+        if state.stage is None:
+            return
+        label = state.stage.label
+        if label == self._last_stage_label:
+            return
+        self._last_stage_label = label
+        self._emit(
+            EventType.ROUND_MILESTONE,
+            {"match_id": state.match_id, "stage": label, "phase": state.phase.value},
+        )
 
     def _wait_tick(self) -> None:
         if self.machine.mode is StateMachineMode.DRIVE:
@@ -311,17 +374,15 @@ class StepOps(LoopFields):
 
 
 def _surrender_executed(
-    intents: tuple[ActionIntent, ...],
-    results: tuple[ActionResult, ...],
+    intents: tuple[ActionIntent, ...], results: tuple[ActionResult, ...]
 ) -> bool:
     by_id = {item.intent_id: item for item in results}
-    for intent in intents:
-        if intent.params.type is not ActionType.SURRENDER:
-            continue
-        result = by_id.get(intent.intent_id)
-        if result is not None and result.status == "EXECUTED":
-            return True
-    return False
+    return any(
+        intent.params.type is ActionType.SURRENDER
+        and (got := by_id.get(intent.intent_id)) is not None
+        and got.status == "EXECUTED"
+        for intent in intents
+    )
 
 
 def _tick(source: GameSource) -> None:
@@ -332,9 +393,5 @@ def _tick(source: GameSource) -> None:
 
 def _pull_result(source: GameSource) -> MatchResult | None:
     method = getattr(source, "match_result", None)
-    if not callable(method):
-        return None
-    value = method()
-    if isinstance(value, MatchResult):
-        return value
-    return None
+    value = method() if callable(method) else None
+    return value if isinstance(value, MatchResult) else None
