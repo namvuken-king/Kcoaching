@@ -153,7 +153,13 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - `sim`/`test`/`dev.yaml`: `riot_approved` + ref + ack + C; `base` giữ `study_only` + C=false.
 - **`_shop_exhausted`:** chỉ empty/all-None (không tính `used_shop`); props khớp; gắn `pytest.mark.unit` cho 3 file `*_props.py`.
 - C-off timeline PICK_*/SELECT_AUGMENT = simulator `_timeout` (`flow.py:156-171` + `offers.py` `note_action`), không phải decision module.
-- Gate (Windows): ruff/format/mypy PASS; `lint-imports` **WDAC**; unit+safety (xem báo cáo); full **527** passed / **2** skipped (Playwright thiếu; numpy C-ext WDAC) / **0** deselected; cov ~**92.7%**; P3 packages **100%**. Full ×3 liên tiếp xanh.
-- Đo test/dev/sim: 1 và 3 trận → `LIMIT_REACHED`, `3-5`/`SURRENDERED`; có BUY_CHAMPION, PLACE_UNIT, EQUIP_ITEM, REROLL_SHOP, BUY_XP, PICK_*, SELECT_AUGMENT, SURRENDER.
+- Commit nội dung `2718484`; tip `300ab35` (xóa file temp).
+
+## 2026-12-17 – P3 đã duyệt + đối chiếu P4 (docs only)
+
+- **P3 đã duyệt** (tip `300ab35`, nội dung `2718484`). Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+safety 517, full 528/1 skipped ×3 exit 0, cov 92.80%, P3+pipeline 100%, Hypothesis 2000 PASS, V-20 11 probe khớp.
+- **P0–P3 đã duyệt**; **P4–P5 có code, đang duyệt lại**. Feature freeze giữ.
+- Nợ P3 bổ sung L1–L4 → `AUDIT_P1_P5.md` §1d (không sửa code).
+- Đối chiếu P4 (không sửa code): ROADMAP §P4 / TESTING_PLAN / MODULE_SPEC §8 / DATA_FLOW / SAFETY D-5 → `AUDIT_P1_P5.md` mục P4. Kết luận: 69 stale mid-batch = **thiết kế**; S-05/I-04 test yếu; E-02/E-05/I-04 thật còn lệch.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.
