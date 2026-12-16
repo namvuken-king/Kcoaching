@@ -77,7 +77,7 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 |---|---|
 | Push GitHub | Public repo; dulwich khi `git.exe` bị WDAC. P1 duyệt tại `0094a9b` |
 | `gh auth` / WDAC | `git.exe` / `lint-imports` native có thể bị WDAC; dùng dulwich + WSL/`ubuntu-latest` |
-| Phase tiếp theo | **P0, P1 đã duyệt.** P2 đang duyệt có điều kiện (fix stale/RV-02/…). P3–P5 chờ duyệt. Feature freeze. |
+| Phase tiếp theo | **P0, P1, P2 đã duyệt.** P3–P5 có code, đang duyệt lại. Feature freeze. |
 
 ## 2026-12-16 – D-5 / đóng OQ-11 (docs only)
 
@@ -127,11 +127,17 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - E-06 không MATCH_STARTED N+1; E-09 chỉ STOPPED; hotkey/literals từ config; F-22 defer P5/P6; FR-18 SIGINT/`serve` ghi nợ.
 - Gate vòng 1: `44a65772` / `57d25178`.
 
-## 2026-12-16 – P2 conditional #2 (chưa duyệt)
+## 2026-12-16 – P2 conditional #2 + P2 đã duyệt
 
 - Stale theo `GameState.tick`; F-04 default ≤ `stale_state_seconds` + 1/tick_rate; 1/3/20 trận LIMIT_REACHED.
 - Xóa gán `machine.state = RECORDING`; ROUND_MILESTONE chỉ từ timeline; STOP latency gửi→STOPPED (+ GAME_OVER/RECORDING).
 - Hotkey qua `create_app(hotkey_factory=…)`; OpenAPI schema; assert STOPPED; guard=false không skip; finalize STOPPED≠COMPLETED.
-- Gate: xem báo cáo vòng 2; chờ “P2 đã duyệt”.
+- **P2 đã duyệt** (commit `134b2f62`). Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+safety 508, full 522/1 skipped, cov 92.79%. Stale 15.1s; STOP gửi→STOPPED ~1–6ms.
+- **P0, P1, P2 đã duyệt**; P3–P5 có code, đang duyệt lại. Feature freeze giữ.
+
+## 2026-12-16 – Đối chiếu P3 (docs only)
+
+- Không sửa code. Checklist ROADMAP §P3 / TESTING_PLAN / MODULE_SPEC / SAFETY D-5/D-6 → `AUDIT_P1_P5.md` mục P3.
+- Nợ P2 (không sửa): OpenAPI schema response; ROUND_MILESTONE count vs timeline; stale payload `seconds`; begin_match FATAL untested; stale-by-tick trên replay/live; F-22; SIGINT/`serve`.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.
