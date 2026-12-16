@@ -24,6 +24,7 @@ def _expand() -> list[tuple[SessionState, SmEvent, str | None, SessionState | No
 
 
 _ROWS = _expand()
+_GUARDED = [row for row in _ROWS if row[2] is not None]
 
 
 def _case_id(source: SessionState, event: SmEvent, guard: str | None) -> str:
@@ -69,8 +70,8 @@ def test_arch_5_1_row(
 @pytest.mark.parametrize("mode", [StateMachineMode.DRIVE, StateMachineMode.OBSERVE])
 @pytest.mark.parametrize(
     ("source", "event", "guard", "to_state"),
-    _ROWS,
-    ids=[f"guard-false-{_case_id(s, e, g)}" for s, e, g, _t in _ROWS],
+    _GUARDED,
+    ids=[f"guard-false-{_case_id(s, e, g)}" for s, e, g, _t in _GUARDED],
 )
 def test_required_guard_false_is_illegal(
     mode: StateMachineMode,
@@ -80,8 +81,7 @@ def test_required_guard_false_is_illegal(
     to_state: SessionState | None,
 ) -> None:
     del to_state
-    if guard is None:
-        pytest.skip("row has no guard")
+    assert guard is not None
     machine = SessionStateMachine(mode)
     machine.state = source
     guards = {guard: False}

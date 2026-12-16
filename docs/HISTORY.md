@@ -125,6 +125,13 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - RV-02: SM emit MATCH_ENDED / ROUND_MILESTONE; spy sole source; POOL_EXHAUSTED = simulator domain log (DATA_FLOW).
 - OpenAPI I-07, repository mid-fail/idempotent/pending, STOP live loop (kể cả SESSION_END/ERROR) với latency ≤ config budget.
 - E-06 không MATCH_STARTED N+1; E-09 chỉ STOPPED; hotkey/literals từ config; F-22 defer P5/P6; FR-18 SIGINT/`serve` ghi nợ.
-- Gate: xem báo cáo P2; chờ “P2 đã duyệt”.
+- Gate vòng 1: `44a65772` / `57d25178`.
+
+## 2026-12-16 – P2 conditional #2 (chưa duyệt)
+
+- Stale theo `GameState.tick`; F-04 default ≤ `stale_state_seconds` + 1/tick_rate; 1/3/20 trận LIMIT_REACHED.
+- Xóa gán `machine.state = RECORDING`; ROUND_MILESTONE chỉ từ timeline; STOP latency gửi→STOPPED (+ GAME_OVER/RECORDING).
+- Hotkey qua `create_app(hotkey_factory=…)`; OpenAPI schema; assert STOPPED; guard=false không skip; finalize STOPPED≠COMPLETED.
+- Gate: xem báo cáo vòng 2; chờ “P2 đã duyệt”.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

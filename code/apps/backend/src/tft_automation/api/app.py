@@ -35,6 +35,7 @@ def create_app(
     config: AppConfig,
     guard: SafetyGuard,
     listen_hotkey: bool = True,
+    hotkey_factory: Callable[[dict[str, Callable[[], None]]], object] | None = None,
 ) -> FastAPI:
     """Build the P2 API. The hotkey listener only calls ``request_stop``."""
     host, port = bind_endpoint(config)
@@ -55,12 +56,19 @@ def create_app(
         handle = listen_for_stop(
             config.safety.emergency_stop_hotkey,
             lambda: manager.stop(StopSource.HOTKEY, "emergency_stop_hotkey"),
+            factory=hotkey_factory,
         )
     else:
         handle = listen_for_stop(None, lambda: None)
     app.state.hotkey = handle
 
-    @app.post("/api/session/start")
+    @app.post(
+        "/api/session/start",
+        responses={
+            200: {"description": "session started"},
+            409: {"description": "session already running"},
+        },
+    )
     def start_session(body: StartSessionRequest) -> dict[str, object]:
         if manager.running:
             raise HTTPException(status_code=409, detail="session already running")
@@ -74,7 +82,7 @@ def create_app(
         _wait(lambda: manager.status().session_id is not None or not manager.running, 2.0)
         return manager.status().model_dump(mode="json")
 
-    @app.post("/api/session/stop")
+    @app.post("/api/session/stop", responses={200: {"description": "stop accepted"}})
     def stop_session() -> dict[str, object]:
         manager.stop(StopSource.API, "api")
         worker = getattr(app.state, "worker", None)
@@ -82,11 +90,11 @@ def create_app(
             worker.join(timeout=5)
         return manager.status().model_dump(mode="json")
 
-    @app.get("/api/session")
+    @app.get("/api/session", responses={200: {"description": "session status"}})
     def session_status() -> dict[str, object]:
         return _view(manager, app.state.events)
 
-    @app.get("/api/health")
+    @app.get("/api/health", responses={200: {"description": "health"}})
     def health() -> dict[str, object]:
         status = manager.status()
         enabled = [
@@ -100,7 +108,13 @@ def create_app(
             "running": status.running,
         }
 
-    @app.get("/api/sessions/{session_id}/report")
+    @app.get(
+        "/api/sessions/{session_id}/report",
+        responses={
+            200: {"description": "session report"},
+            404: {"description": "session not found"},
+        },
+    )
     def report(session_id: str) -> dict[str, object]:
         try:
             record, matches = manager.repository.load_session(session_id)

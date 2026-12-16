@@ -46,7 +46,7 @@ _PLAY_PHASES = {Phase.PLANNING, Phase.AUGMENT_SELECT, Phase.COMBAT, Phase.CAROUS
 
 
 class StepOps(LoopFields):
-    """Dispatch phase events. The limit latch is the one direct state write."""
+    """Dispatch phase events through the §5.1 transition table."""
 
     def _step_body(self) -> None:
         state = self.machine.state
@@ -97,7 +97,6 @@ class StepOps(LoopFields):
             self._note_match_ended("phase")
             self._dispatch(SmEvent.MATCH_ENDED, {MATCH_OVER: True})
             return
-        self._note_round_milestone(state)
         target = phase_state(state.phase)
         if target is None or target is self.machine.state:
             self._check_stale(state)
@@ -178,25 +177,15 @@ class StepOps(LoopFields):
         self._dispatch(SmEvent.RECOVERED, {ATTEMPTS_OK: True})
 
     def _begin_match(self) -> bool:
+        # Limit ends the session from RECORDING via RESULT_RECORDED[limit] (§5.1).
+        # V-05 keeps max_matches ≥ 1, so QUEUEING never sees LIMIT_REACHED here.
         if self._guard.check_run_limit(self._matches_done) is RunLimitStatus.LIMIT_REACHED:
-            # Defensive latch: primary path is RESULT_RECORDED[limit] from RECORDING (§5.1).
-            self._end_reason = SessionEndReason.LIMIT_REACHED
-            if self.machine.state is not SessionState.RECORDING:
-                prior = self.machine.state
-                self.machine.state = SessionState.RECORDING
-                self._emit(
-                    EventType.STATE_TRANSITION,
-                    {
-                        "from": prior.value,
-                        "to": SessionState.RECORDING.value,
-                        "event": SmEvent.RESULT_RECORDED.value,
-                    },
-                )
-            self._dispatch(
-                SmEvent.RESULT_RECORDED,
-                {LIMIT_REACHED: True, MATCHES_REMAINING: False, ADVISE_LIMIT: False},
+            raise TftError(
+                ErrorCode.STATE_INCONSISTENT,
+                ErrorClass.FATAL,
+                {"matches_done": self._matches_done},
+                message="begin_match at run limit; session must end from RECORDING",
             )
-            return False
         seed = self._seed_for_next()
         handle = cast(ExecutableAdapter, self._source).start_match(seed)
         self._match_open = True
@@ -252,50 +241,29 @@ class StepOps(LoopFields):
         return self._observe().phase in phases
 
     def _check_stale(self, state: GameState) -> None:
-        """Freeze = same phase/stage/hash longer than phase budget + stale_state_seconds."""
-        stage = None if state.stage is None else state.stage.label
-        marker = (state.phase, stage, state.state_hash)
+        """Freeze = GameState.tick (progress) unchanged longer than stale_state_seconds.
+
+        ``state_hash`` ignores tick, so a healthy phase keeps the same hash while tick
+        advances. A true freeze (sim ``frozen_state`` / adapter freeze) stops tick.
+        """
+        marker = state.tick
         if marker != self._stable_marker:
             self._stable_marker = marker
             self._stable_for = 0.0
             return
-        budget = self._config.monitoring.stale_state_seconds + self._phase_budget(state.phase)
+        budget = float(self._config.monitoring.stale_state_seconds)
         if self._stable_for >= budget:
             raise TftError(
                 ErrorCode.STATE_STALE,
                 ErrorClass.RECOVERABLE,
-                {"seconds": self._stable_for, "budget": budget, "phase": state.phase.value},
+                {"seconds": self._stable_for, "budget": budget, "tick": state.tick},
                 message="game state stopped changing",
             )
-
-    def _phase_budget(self, phase: Phase) -> float:
-        sim = self._config.simulator
-        if phase is Phase.PLANNING:
-            return float(sim.planning_seconds)
-        if phase is Phase.COMBAT:
-            return float(sim.combat_seconds)
-        if phase is Phase.CAROUSEL:
-            return float(sim.carousel_seconds)
-        if phase is Phase.AUGMENT_SELECT:
-            return float(sim.augment_select_seconds)
-        return 0.0
 
     def _note_match_ended(self, source: str) -> None:
         self._emit(
             EventType.MATCH_ENDED,
             {"match_id": self._match_id, "source": source},
-        )
-
-    def _note_round_milestone(self, state: GameState) -> None:
-        if state.stage is None:
-            return
-        label = state.stage.label
-        if label == self._last_stage_label:
-            return
-        self._last_stage_label = label
-        self._emit(
-            EventType.ROUND_MILESTONE,
-            {"match_id": state.match_id, "stage": label, "phase": state.phase.value},
         )
 
     def _wait_tick(self) -> None:

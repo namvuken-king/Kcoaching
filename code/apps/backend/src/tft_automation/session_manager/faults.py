@@ -37,11 +37,14 @@ class FaultOps(LoopFields):
             self._errors += 1
             self._error = error
             kind = self._recovery.classify(error)
-            self._emit(
-                EventType.ERROR_RAISED,
-                {"error_code": error.code.value, "error_class": kind.value},
-                level=Level.ERROR,
-            )
+            payload: dict[str, object] = {
+                "error_code": error.code.value,
+                "error_class": kind.value,
+            }
+            for key in ("seconds", "budget"):
+                if key in error.context:
+                    payload[key] = error.context[key]
+            self._emit(EventType.ERROR_RAISED, payload, level=Level.ERROR)
             if kind is ErrorClass.FATAL:
                 self._end_reason = SessionEndReason.ERROR
                 self._dispatch(SmEvent.ERROR_RAISED, {FATAL: True, NOT_FATAL: False})
@@ -78,6 +81,8 @@ class FaultOps(LoopFields):
 
     def _close(self) -> None:
         if not self._saved:
+            if self.machine.state is SessionState.STOPPED:
+                self._end_reason = SessionEndReason.STOPPED
             self._record = finalize_session(
                 self._require_record(),
                 reason=self._end_reason,

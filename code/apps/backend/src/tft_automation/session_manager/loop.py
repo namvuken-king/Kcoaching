@@ -105,7 +105,6 @@ class SessionLoop(StepOps, FaultOps):
         self._pending = None
         self._stable_marker = None
         self._stable_for = 0.0
-        self._last_stage_label = None
         self._phase_elapsed = 0.0
         self._rejections = 0
         self._errors = 0

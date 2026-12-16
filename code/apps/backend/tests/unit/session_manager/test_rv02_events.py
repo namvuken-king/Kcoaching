@@ -3,8 +3,7 @@
 from pathlib import Path
 
 import pytest
-from tests.fakes.harness import SHORT
-from tests.support import CONFIG_DIR
+from tests.support import CONFIG_DIR, load
 
 from tft_automation.app_logging.sinks import InMemorySink
 from tft_automation.bootstrap.runtime import build_simulator_runtime
@@ -26,29 +25,57 @@ _OWNED = {
 
 def test_session_manager_is_sole_source_of_lifecycle_events(tmp_path: Path) -> None:
     sink = InMemorySink()
-    overrides = dict(SHORT)
-    overrides["session.max_matches_per_session"] = 1
-    overrides["logging.dir"] = str(tmp_path / "logs")
+    matches = 3
+    base = load("test").config
+    assert base.monitoring.stale_state_seconds == 15
     ready = bootstrap_simulator(
         "test",
         config_dir=CONFIG_DIR,
         environ={},
-        overrides=overrides,
+        overrides={
+            "session.max_matches_per_session": matches,
+            "simulator.clock_mode": "accelerated",
+            "simulator.speed_multiplier": 100,
+            "simulator.action_latency_ticks": 0,
+            "recovery.backoff_ms": 0,
+            "logging.dir": str(tmp_path / "logs"),
+            "logging.console": False,
+        },
         sinks=[sink],
     )
     runtime = build_simulator_runtime(ready, results_dir=tmp_path / "results", sleeper=None)
-    record = runtime.manager.start(StartSessionRequest(seeds=(1,)))
-    assert record.matches_done == 1
+    record = runtime.manager.start(StartSessionRequest(seeds=tuple(range(1, matches + 1))))
+    assert record.matches_done == matches
     owned = [event for event in sink.snapshot() if event.type in _OWNED]
     assert owned
+    assert all(event.module == "session_manager" for event in owned)
     assert {event.type for event in owned} >= {
         EventType.STATE_TRANSITION,
         EventType.MATCH_STARTED,
         EventType.MATCH_ENDED,
         EventType.RESULT_RECORDED,
+        EventType.ROUND_MILESTONE,
     }
-    assert all(event.module == "session_manager" for event in owned)
-    # SURRENDER may be absent if eliminated early; ROUND_MILESTONE expected with timeline.
-    assert any(event.type is EventType.ROUND_MILESTONE for event in owned) or any(
-        event.type is EventType.SURRENDER_TRIGGERED for event in owned
-    )
+    milestones = [event for event in owned if event.type is EventType.ROUND_MILESTONE]
+    assert milestones
+    keys = [
+        (
+            event.payload.get("match_id"),
+            event.payload.get("stage"),
+            event.payload.get("kind"),
+            event.payload.get("tick"),
+        )
+        for event in milestones
+    ]
+    assert len(keys) == len(set(keys)), "ROUND_MILESTONE must not duplicate timeline rows"
+    for event in milestones:
+        assert "kind" in event.payload
+        assert "tick" in event.payload
+        assert "stage" in event.payload
+        assert "phase" not in event.payload
+    per_match: dict[str, int] = {}
+    for event in milestones:
+        match_id = str(event.payload.get("match_id"))
+        per_match[match_id] = per_match.get(match_id, 0) + 1
+    assert len(per_match) == matches
+    assert all(count >= 1 for count in per_match.values())

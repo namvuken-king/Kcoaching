@@ -77,12 +77,19 @@ def test_e09_api_start_shows_state_and_stop_stays_available(tmp_path: Path) -> N
     assert started.status_code == 200
     mid = started.json()
     assert mid.get("session_id")
-    assert mid.get("running") is True or mid["state"] not in {"IDLE"}
+    seen_states = {before["state"], mid["state"]}
+    for _ in range(30):
+        snap = client.get("/api/session").json()
+        seen_states.add(snap["state"])
+        if snap.get("running") is True and snap["state"] not in {"IDLE", "STOPPED"}:
+            break
+    assert mid["state"] != "IDLE" or mid.get("running") is True
+    assert seen_states - {"IDLE"}, "session never left IDLE"
     stopped = client.post("/api/session/stop")
     assert stopped.status_code == 200
     body = stopped.json()
     assert body.get("session_end_reason") == "STOPPED"
-    assert body["state"] in {"STOPPED", "IDLE"}
+    assert body["state"] == "STOPPED"
 
 
 def test_e09_playwright_spec_is_optional() -> None:

@@ -58,9 +58,8 @@ class LoopFields:
     _signals: list[str]
     _last_state: GameState | None
     _pending: MatchResult | None
-    _stable_marker: tuple[object, ...] | None
+    _stable_marker: object | None
     _stable_for: float
-    _last_stage_label: str | None
     _phase_elapsed: float
     _rejections: int
     _errors: int
