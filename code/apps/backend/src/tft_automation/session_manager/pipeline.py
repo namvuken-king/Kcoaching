@@ -19,11 +19,29 @@ from tft_automation.shared.enums import AdvisorFeature, Phase, SourceModule
 from tft_automation.shared.models.actions import ActionIntent
 from tft_automation.shared.models.game_state import GameState
 
-# Feature gates stay in Action Controller (P4). study_only keeps realtime flags off,
-# and this pipeline still decides for the simulator.
+# R-14 / MODULE_SPEC §11.9: build only modules whose advisor features are enabled.
+# Action Controller still gates individual intents in SUGGEST_ONLY (second layer).
 _PLANNING = {Phase.PLANNING, Phase.CAROUSEL}
 _AUGMENT = SourceModule.AUGMENT_SELECTION
 _FIELD = (SourceModule.ITEM_MANAGEMENT, SourceModule.RESOURCE_MANAGEMENT)
+
+_MODULE_FEATURES: dict[SourceModule, frozenset[AdvisorFeature]] = {
+    SourceModule.AUGMENT_SELECTION: frozenset({AdvisorFeature.AUGMENT_HINT}),
+    SourceModule.ITEM_MANAGEMENT: frozenset(
+        {
+            AdvisorFeature.ITEM_CRAFT,
+            AdvisorFeature.CAROUSEL,
+            AdvisorFeature.ITEM_SELECT,
+        }
+    ),
+    SourceModule.RESOURCE_MANAGEMENT: frozenset(
+        {
+            AdvisorFeature.SHOP_MARKS,
+            AdvisorFeature.BOARD_HINT,
+            AdvisorFeature.ECONOMY_HINT,
+        }
+    ),
+}
 
 
 class DecisionPipeline:
@@ -49,8 +67,15 @@ class DecisionPipeline:
         self._engine = engine
         if self._engine is None and catalog is not None:
             self._engine = ScenarioEngine(catalog)
-        self._modules = tuple(modules) if modules is not None else _default_modules()
+        if modules is not None:
+            self._modules = tuple(modules)
+        else:
+            self._modules = _modules_for_features(enabled_features)
         self._last_directive: ScenarioDirective | None = None
+
+    @property
+    def modules(self) -> tuple[DecisionModule, ...]:
+        return self._modules
 
     @property
     def last_directive(self) -> ScenarioDirective | None:
@@ -64,7 +89,11 @@ class DecisionPipeline:
         if self._scenario is None or self._engine is None or self._catalog is None:
             self._last_directive = directive
             return DecisionResult()
-        built = self._engine.directive(state, self._scenario, surrender_at=self._surrender_at)
+        built = (
+            directive
+            if directive is not None
+            else self._engine.directive(state, self._scenario, surrender_at=self._surrender_at)
+        )
         self._last_directive = built
         params = self._engine.params(self._scenario, self._intent_ttl)
         scenario_intents = self._engine.scenario_intents(
@@ -82,7 +111,7 @@ class DecisionPipeline:
         )
         intents: list[ActionIntent] = list(scenario_intents)
         diagnostics: list[Diagnostic] = []
-        for module in _modules_for(self._modules, state.phase):
+        for module in _modules_for_phase(self._modules, state.phase):
             result = module.decide(state, ctx)
             intents.extend(result.intents)
             diagnostics.extend(result.diagnostics)
@@ -98,11 +127,27 @@ def empty_directive(phase: Phase, stage: str) -> ScenarioDirective:
     )
 
 
-def _default_modules() -> tuple[DecisionModule, ...]:
+def _modules_for_features(
+    enabled: tuple[AdvisorFeature, ...] | str,
+) -> tuple[DecisionModule, ...]:
+    if enabled == "ALL":
+        return _all_modules()
+    if isinstance(enabled, str):
+        return ()
+    allowed: frozenset[AdvisorFeature] = frozenset(enabled)
+    chosen: list[DecisionModule] = []
+    for module in _all_modules():
+        needed = _MODULE_FEATURES.get(module.id, frozenset())
+        if needed and needed & allowed:
+            chosen.append(module)
+    return tuple(chosen)
+
+
+def _all_modules() -> tuple[DecisionModule, ...]:
     return (ItemManagement(), ResourceManagement(), AugmentSelection())
 
 
-def _modules_for(
+def _modules_for_phase(
     self_modules: tuple[DecisionModule, ...],
     phase: Phase,
 ) -> tuple[DecisionModule, ...]:

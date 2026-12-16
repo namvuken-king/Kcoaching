@@ -2,7 +2,7 @@
 
 Audit sau khi đóng băng tính năng (D-5/D-6 docs + V-20). Mục tiêu: ghi lệch so với docs, stub, rủi ro an toàn, và việc cần làm trước P6 / meta_sync. **Không** mở tính năng mới ngoài phạm vi duyệt có điều kiện.
 
-Commit tham chiếu: P1 duyệt `0094a9b`; P2 duyệt `134b2f62`; đối chiếu P3 docs-only (commit sau).
+Commit tham chiếu: P1 duyệt `0094a9b`; P2 duyệt `134b2f62`; P3 conditional (hash trong báo cáo / HISTORY).
 
 ## 1. Tóm tắt
 
@@ -11,7 +11,7 @@ Commit tham chiếu: P1 duyệt `0094a9b`; P2 duyệt `134b2f62`; đối chiếu
 | P0 | Đủ skeleton + FeaturePolicy | **Đã duyệt** | V-20 đã siết D-5 |
 | P1 | `data_catalog` + `simulator` | **Đã duyệt** (`0094a9b`) | Nợ nhẹ bên dưới |
 | P2 | session + api + reporting repo | **Đã duyệt** (`134b2f62`) | Nợ P2 bên dưới (không sửa ngay) |
-| P3 | scenario + 3 decision thuần | Có code, **đang đối chiếu** | `enabled_features` không lọc; OQ-03/04; SM chưa emit `SCENARIO_MILESTONE_REACHED` |
+| P3 | scenario + 3 decision thuần | **Sửa có điều kiện** (mục 10) | Nợ P3 bên dưới |
 | P4 | action_controller + dashboard khung | Có code, chờ duyệt | EXECUTE trong sim runtime; feature gate R-14 |
 | P5 | recognition + replay + clip_recorder | Có code, chờ duyệt | F-22; stale-by-tick trên observe |
 
@@ -30,11 +30,23 @@ Sau duyệt `134b2f62` (Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+saf
 - `session_manager/steps.py:180-188`: nhánh FATAL ở `begin_match` chưa có test; cân nhắc mã lỗi riêng thay cho `STATE_INCONSISTENT`.
 - **P5:** xem lại stale theo `GameState.tick` cho replay/live (tick lặp lại, hoặc tick vẫn tăng khi nội dung đóng băng).
 - Nợ cũ: **F-22** (P5/P6); **FR-18 SIGINT → STOP + CLI `serve`**.
-- **POOL_EXHAUSTED:** domain log simulator (`simulator/rules/shop.py`); lifecycle/Diagnostic vẫn thuộc SM theo DATA_FLOW §3.
+- **POOL_EXHAUSTED (simulator domain log):** `simulator/rules/shop.py` — khác NOOP intent `POOL_EXHAUSTED` của resource_management (P3).
 
-## 1d. DEFER (P4+)
+## 1d. Nợ P3 (KHÔNG sửa trừ khi tiện tay khi đổi tên/comment)
 
-- **P4:** ActionController EXECUTE trong runtime sim; `/ws/state` streaming; stop giữa intent (`controller.py:197-218`); feature gate R-14 đầy đủ ở controller.
+Sau sửa có điều kiện P3 (HIGH 1–3 + MEDIUM 4–6):
+
+- Literal priority/TTL hardcode trong test decision (`test_directive.py:40-41`, `test_items.py:32-33`, `test_resources.py:52`, `test_augments.py:49`).
+- import-linter yếu hơn test AST "chỉ shared" (**đề xuất** thêm contract — **CHỜ XÁC NHẬN**).
+- Property test chưa kiểm reserve/interest (`test_resources_props.py:46-61`).
+- Đổi tên `test_bootstrap_builds_a_live_pipeline` → đã đổi thành `test_bootstrap_simulator_pipeline_loads_scenario` trong đợt này.
+- Comment cũ ở `simulator/scripted.py:3` (TODO OQ-03 “Priorities… in P3”).
+- `test_intent_keys_cover_every_action` chỉ kiểm key không trùng.
+- **69 INTENT_REJECTED "stale" / 3 trận:** để review ở **P4** (Action Controller).
+
+## 1e. DEFER (P4+)
+
+- **P4:** ActionController EXECUTE trong runtime sim; `/ws/state` streaming; stop giữa intent (`controller.py:197-218`); feature gate R-14 đầy đủ ở controller; INTENT_REJECTED stale volume.
 - **P5:** observe path replay, I-10, F-22 watchdog; stale-by-tick trên observe.
 - **P6:** `/ws/advisor`, `HEALTH_SUMMARY`, F-22 live; G-17/G-18/G-19.
 - **P7:** ReportGenerator siết I-06 INCOMPLETE; I-09 JSONL↔WS.
@@ -44,7 +56,7 @@ Sau duyệt `134b2f62` (Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+saf
 | Kiểm tra | Kết quả |
 |---|---|
 | Live không EXECUTE | Chưa `build_live_runtime` (P6). Replay SUGGEST_ONLY. Sim EXECUTE qua bootstrap sim. |
-| Nhóm C trên live | V-20 + G-13 (schema/startup). Pipeline vẫn dựng 3 module C nếu catalog/scenario có — gate thực ở ActionController (P4) / không dựng live pipeline (P6 R-14). |
+| Nhóm C trên live | V-20 + G-13: live luôn chặn C. Sim/replay/test/dev **bật C** trong env YAML để DecisionPipeline gắn module (R-14). |
 | G-17 / G-18 / G-19 | **P6** — P3 không có field Legend WR / scouting / MMR. |
 | session → action_controller | Được phép (sim + observe); barrier test |
 
@@ -62,79 +74,41 @@ Giữ các mục lệch TESTING_PLAN / stub / meta_sync / kết luận như trư
 
 ---
 
-## 10. Đối chiếu P3 — docs only (không sửa code)
+## 10. Đối chiếu P3 — sửa có điều kiện (audit tip `fbdabcc`)
 
-Nguồn: ROADMAP §P3, TESTING_PLAN (gameplay_scenario / item / resource / augment / B-02), MODULE_SPEC §4–7 + DecisionPipeline R-14, SAFETY D-5/D-6.
+Nguồn: ROADMAP §P3, TESTING_PLAN, MODULE_SPEC §4–7 + R-14, DATA_FLOW RV-02, SAFETY D-5.
 
-### 10.1 Checklist DoD
+### 10.1 Checklist DoD (sau sửa)
 
-| Hạng mục | Kết quả | Evidence | Ghi chú |
-|---|---|---|---|
-| `gameplay_scenario` loader + schema + validate catalog | **Đạt** | `gameplay_scenario/loader.py`, `schema.py`; `tests/unit/gameplay_scenario/test_load.py` | `scenarios/default.yaml` load được; gom lỗi `SCENARIO_INVALID` |
-| directive + milestones | **Một phần** | `engine.py:61-77`; `test_directive.py:18-26` | Directive có `milestones_reached`; **SM chưa emit** `SCENARIO_MILESTONE_REACHED` (chỉ có enum ở `event_types.py:19`) |
-| `scenarioIntents` SURRENDER (1 lần / mốc / `canSurrender=false` / null) | **Đạt** | `engine.py:79-106`; `test_directive.py:30-58` | Đúng TESTING_PLAN |
-| `item_management` (MODULE_SPEC §5) | **Đạt** (OQ-03) | `item_management/module.py`; `test_items.py`, `test_items_props.py` | Luật illustrative TODO(OQ-03); đọc túi scenario |
-| `resource_management` (MODULE_SPEC §6) | **Đạt** (OQ-03) | `resource_management/plan.py:1-4`, `module.py`; props `Σcost≤gold` | TODO(OQ-03); ngưỡng từ scenario/catalog |
-| `augment_selection` (MODULE_SPEC §7) | **Đạt** (OQ-04) | `augment_selection/module.py:1-3`; `test_augments.py` | TODO(OQ-04) công thức điểm illustrative |
-| `DecisionPipeline` phase / merge / dedupe | **Đạt** | `pipeline.py:59-89`, `_modules_for` `:105-115`, `_merge` `:118-128`; `test_pipeline.py` | Item+Resource ở PLANNING/CAROUSEL; Augment ở AUGMENT_SELECT |
-| `enabled_features` lọc module (R-14 / MODULE_SPEC §11.9) | **Chưa** | `pipeline.py:34-43`, `:52`, `:85-88` — lưu `enabled_features` nhưng **không** lọc; luôn `_default_modules()` | Comment đẩy gate sang ActionController (P4). Bootstrap sim/replay vẫn gắn đủ 3 module (`runtime.py:127-135`, `replay.py:180-188`) |
-| 3 decision chỉ import `shared` | **Đạt** | `tests/unit/test_decision_imports.py`; import-linter “Decision modules stay pure” (`pyproject.toml:159-174`) | AST + forbidden contracts |
-| B-02 p95 ≤ `quality.decision_p95_ms` | **Đạt** | `tests/benchmark/test_decision_b02.py:20-45` | 10⁴ calls; limit từ config |
-| Coverage core ≥90% (ROADMAP) | **Một phần** | Gate tổng ~92%; **không** thấy báo cáo riêng ≥90% từng package P3 trong HISTORY/AUDIT lần này | Cần đo `--cov=…item_management`… khi duyệt có điều kiện |
-| OQ-03 / OQ-04 qua scenario, không hardcode chiến lược | **Một phần** | Schema/module có TODO; weights/economy từ YAML | Thuật toán vẫn cố định trong code (đúng “illustrative”); đổi chiến lược = đổi scenario **trong khung công thức hiện tại** |
-| D-5: nhóm C chỉ sim/replay, không live | **Một phần** | Không có `build_live_runtime`; V-20/G-13 chặn C trên live adapter | Replay vẫn dựng full DecisionPipeline C (`replay.py:171-188`) — RESEARCH OK; live P6 phải **không dựng** module C (R-14) |
-| G-17 / G-18 / G-19 | **Đạt (N/A P3)** | Không field Legend WR / scouting / MMR trong decision packages | Implement guard+test ở **P6** |
-
-### 10.2 Chất lượng test (vấn đề)
-
-| Vấn đề | File:line | Mức |
+| Hạng mục | Kết quả | Evidence |
 |---|---|---|
-| Tên `test_bootstrap_builds_a_live_pipeline` nhưng dùng `boot()` simulator/SHORT, không phải live | `tests/unit/session_manager/test_pipeline.py:168-178` | Medium |
-| `priority == 100`, `expires_tick == … + 5` hardcode thay vì đọc `DEFAULT_INTENT_PRIORITY` / `action.intent_ttl_ticks` | `test_directive.py:40-41`; tương tự `test_items.py:32-33`, `test_resources.py:52`, `test_augments.py:49`, `decision_factory.py:109` (`ttl: int = 5`) | Medium |
-| `enabled_features` không có test chứng minh tắt cờ ⇒ không gọi module | (thiếu) vs `pipeline.py:43` | High |
-| Không test SM emit `SCENARIO_MILESTONE_REACHED` từ `milestones_reached` | (thiếu) vs MODULE_SPEC §9 / DATA_FLOW §3 | High |
-| Property tests dùng `mini_scenario`/`fixture_mini`, chưa thử matrix với **base config + default.yaml** đầy đủ phase dài (ngoài B-02/unit thuần) | `tests/decision_factory.py`; props modules | Low |
-| `test_intent_keys_cover_every_action` kiểm uniqueness key, không phải hành vi pipeline thật | `test_pipeline.py:132-165` | Low |
-| `test_stub_pipeline_still_returns_nothing`: `DecisionPipeline(())` gán `enabled_features=()` nhưng `modules=None` → vẫn `_default_modules()`; empty intents do thiếu catalog/scenario (`pipeline.py:64-66`), **không** chứng minh lọc feature | `test_pipeline.py:55-60` | High |
-| `test_non_numeric_weights_score_as_zero`: 1 offer → `index==0` luôn; weights không chứng minh đổi hạng | `test_augments.py:71-93` | Medium |
-| `...unwanted_recipes_stay_out` nửa sau chỉ assert type với 1 option carousel | `test_items.py:148-173` | Medium |
-| Resource TESTING_PLAN “pool cạn → NOOP” thiếu dưới `tests/unit/resource_management/` | (thiếu) | Medium |
-| Props resource: `spent ≤ gold` nhưng không property-assert `min_gold_reserve` / lãi (unit riêng có) | `test_resources_props.py:46-61` | Low |
-| Import-linter “Decision modules stay pure” cấm subset package, không bằng AST “chỉ shared”; AST = `test_decision_imports.py` | `pyproject.toml:159-174` | Low |
-| `pipeline.run(state, directive)` bỏ directive caller khi đã load scenario (luôn rebuild) | `pipeline.py:64-68` | Medium |
-| Không thấy assert tự so với chính fixture RULES kiểu P2; decision tests nhìn chung so với hành vi mong đợi | — | OK |
+| `gameplay_scenario` loader + directive + SURRENDER | **Đạt** | như trước |
+| `SCENARIO_MILESTONE_REACHED` từ SM | **Đạt** | `steps.py:_note_scenario_milestones`; 1 lần / milestone / trận; `test_rv02_events.py` |
+| 3 decision modules + phase merge | **Đạt** | như trước |
+| `enabled_features` lọc module (R-14) | **Đạt** | `pipeline.py:_modules_for_features`; bootstrap sim/replay truyền `policy.enabled()`; sim/test/dev bật C |
+| `run(state, directive)` dùng directive caller | **Đạt** | `pipeline.py:92-96`; test tagged reason |
+| Pool cạn → NOOP | **Đạt** | `plan.py` → intent `NOOP`/`POOL_EXHAUSTED` (không Diagnostic) |
+| B-02 / coverage package P3 | **Đạt** (đo lại khi gate) | ROADMAP ≥90%; trước đó 100% statement+branch |
+| D-5 live không C | **Đạt** | V-20; live-advisor YAML chỉ A/B |
 
-Bổ sung từ rà soát độc lập ([P3 modules](a377596e-28b9-4aad-8f73-c84aa9e4756e), [P3 MODULE_SPEC](8c75cce7-8a40-4f98-ae67-525616192615)).
+### 10.2 Sửa có điều kiện — bảng 1–6
+
+| # | Mục | Trạng thái | File:line (chính) |
+|---|---|---|---|
+| 1 | `enabled_features` lọc module + config C trên sim/test/dev + test tắt/bật + rename stub | **Đã làm** | `pipeline.py:22-44,130-141`; `runtime.py:127-135`; `replay.py:180`; `sim.yaml`/`test.yaml`/`dev.yaml`; `test_pipeline.py` filter/rename; `test_manager.py` rename |
+| 2 | Emit `SCENARIO_MILESTONE_REACHED` 1×/milestone/trận | **Đã làm** | `steps.py:271-287`; `test_rv02_events.py` count vs `default.yaml` milestones |
+| 3 | Flaky API 409 (SHORT 1 trận kết thúc trước) | **Đã làm** | `test_api.py` 409 trên phiên 20 trận đang chạy; chứng minh 30× |
+| 4 | Pool cạn → NOOP `POOL_EXHAUSTED` | **Đã làm** | `plan.py:82-85,216-220`; `module.py` NoopParams; lý do chọn **intent** (DATA_FLOW §2.2 reason_code), không Diagnostic |
+| 5 | `run` dùng directive truyền vào | **Đã làm** | `pipeline.py:92-96`; `test_pipeline.py` stage-tagged |
+| 6 | Củng cố augments ≥3 + items wanted/unwanted | **Đã làm** | `test_augments.py`; `test_items.py` |
 
 ### 10.3 Vượt scope P3 → defer P4+
 
 | Mục | Defer |
 |---|---|
 | Feature gate hủy intent / `FEATURE_DISABLED_BY_POLICY` | **P4** ActionController |
-| Không dựng DecisionPipeline C trên live (`personal_local`) | **P6** bootstrap R-14 |
-| EXECUTE + E-01 với decision thật end-to-end siết | **P4** (đã có I-01/E-01 một phần) |
-| G-17…G-19 / S-23…S-25 | **P6** |
-| F-22, stale-by-tick observe | **P5** |
-| Đóng OQ-03/OQ-04 chiến lược “chốt” | Ngoài freeze; giữ TODO + scenario-driven |
+| Không dựng DecisionPipeline C trên live | **P6** bootstrap R-14 |
+| INTENT_REJECTED stale volume | **P4** |
+| G-17…G-19 / F-22 observe | **P6** / **P5** |
 
-### 10.4 Đề xuất sửa (khi được duyệt có điều kiện)
-
-**High**
-
-1. `DecisionPipeline`: lọc module theo `enabled_features` (map `AUGMENT_HINT`→Augment, `ITEM_CRAFT`/`CAROUSEL`/`ITEM_SELECT`→Item, `ECONOMY_HINT`/`BOARD_HINT`→Resource — đúng bảng feature); test tắt từng cờ.
-2. Session Manager: emit `SCENARIO_MILESTONE_REACHED` từ `directive.milestones_reached` (RV-02); spy test.
-3. (Nợ P2 đã ghi) siết OpenAPI schema / ROUND_MILESTONE count / stale `seconds` / begin_match FATAL test — **không** gộp vào P3 trừ khi duyệt chung.
-
-**Medium**
-
-4. Đổi tên / tách `test_bootstrap_builds_a_live_pipeline` và `test_stub_pipeline_still_returns_nothing` (không overclaim feature filter / live).
-5. Literal TTL/priority trong test decision/scenario → đọc config / `DEFAULT_INTENT_PRIORITY`.
-6. Báo cáo coverage riêng 4 package P3 ≥ `quality.coverage_core` (ROADMAP 90% vs `fail_under` 80% global).
-7. Siết `test_non_numeric_weights` (≥2 offers); `unwanted_recipes` thật sự loại recipe; thêm pool-cạn→NOOP nếu thuộc P3.
-8. Document / align `run(..., directive=)` — rebuild từ scenario vs chấp nhận directive ngoài.
-
-**Low**
-
-9. Thêm 1–2 case decision với config mặc định (không chỉ `mini_scenario`) cho regression OQ.
-10. Document rõ R-14: lọc module ở pipeline/bootstrap vs gate publish ở ActionController — comment `pipeline.py:22-23` mâu thuẫn MODULE_SPEC §11.9.
-11. Props: reserve/interest; siết import-linter cho khớp AST allowlist.
+Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào `HISTORY.md`.

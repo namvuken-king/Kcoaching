@@ -195,12 +195,14 @@ class StepOps(LoopFields):
         self._started_at = self._clock().isoformat()
         self._stable_marker = None
         self._stable_for = 0.0
+        self._milestones_emitted = set()
         self._logger = self._logger.child(module="session_manager", match_id=handle.match_id)
         self._emit(EventType.MATCH_STARTED, {"match_id": handle.match_id, "seed": seed})
         return True
 
     def _decide(self, state: GameState) -> None:
         decision = self._pipeline.run(state)
+        self._note_scenario_milestones(state)
         results = self._controller.submit(decision.intents, state)
         self._count_rejections(results)
         if _surrender_executed(decision.intents, results):
@@ -265,6 +267,24 @@ class StepOps(LoopFields):
             EventType.MATCH_ENDED,
             {"match_id": self._match_id, "source": source},
         )
+
+    def _note_scenario_milestones(self, state: GameState) -> None:
+        directive = self._pipeline.last_directive
+        if directive is None:
+            return
+        stage = directive.stage
+        for name in directive.milestones_reached:
+            if name in self._milestones_emitted:
+                continue
+            self._milestones_emitted.add(name)
+            self._emit(
+                EventType.SCENARIO_MILESTONE_REACHED,
+                {
+                    "match_id": state.match_id,
+                    "stage": stage,
+                    "milestone": name,
+                },
+            )
 
     def _wait_tick(self) -> None:
         if self.machine.mode is StateMachineMode.DRIVE:

@@ -2,5 +2,15 @@ environment: dev
 logging: {level: DEBUG}
 session: {max_matches_per_session: 3}
 simulator: {clock_mode: accelerated, speed_multiplier: 10}
+advisor:
+  features:
+    augment_hint: true
+    shop_marks: true
+    item_craft: true
+    board_hint: true
+    economy_hint: true
+    carousel: true
+    item_select: true
+    milestone_notice: true
 # TODO(OQ-06): fixture_mini stands in until the TFT set is confirmed.
 data_catalog: {tft_set: fixture_mini}

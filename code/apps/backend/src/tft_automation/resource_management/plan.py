@@ -79,6 +79,9 @@ def plan_resource(state: GameState, ctx: DecisionContext) -> list[Planned]:
     while slots > 0 and room_for(1) and reserve is not None:
         slot = _pick_shop(state.shop, targets, fallback, used_shop)
         if slot is None:
+            # TESTING_PLAN: empty / exhausted shop → NOOP (intent, not Diagnostic).
+            if _shop_exhausted(state.shop, used_shop):
+                planned.append(Planned(ActionType.NOOP, "POOL_EXHAUSTED"))
             break
         floor = _buy_floor(gold, reserve, points)
         if not _can_spend(remaining, slot.cost, floor):
@@ -208,6 +211,13 @@ def _pick_shop(
     if fallback != "cheapest" or not slots:
         return None
     return min(slots, key=lambda slot: (slot.cost, slot.slot))
+
+
+def _shop_exhausted(shop: tuple[ShopSlot | None, ...], used: set[int]) -> bool:
+    """True when the shop is empty or every remaining slot is None."""
+    if not shop:
+        return True
+    return all(slot is None or slot.slot in used for slot in shop)
 
 
 def _sell_target(

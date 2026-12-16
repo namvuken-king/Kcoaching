@@ -14,7 +14,11 @@ pytestmark = pytest.mark.unit
 
 
 def _types(state: object) -> tuple[str, ...]:
-    result = ItemManagement().decide(state, context(state))  # type: ignore[arg-type]
+    return _types_for(state, None)
+
+
+def _types_for(state: object, scenario: object | None) -> tuple[str, ...]:
+    result = ItemManagement().decide(state, context(state, scenario))  # type: ignore[arg-type]
     return tuple(intent.params.type.value for intent in result.intents)
 
 
@@ -162,12 +166,34 @@ def test_missing_item_cap_skips_equip_and_unwanted_recipes_stay_out() -> None:
         ),
     )
     assert paused.intents == ()
+    # Catalog has both i_rage (bow+rod) and i_shiv (bow+tear). Want only rage.
     only_rage = mini_scenario().model_copy(
-        update={"items": mini_scenario().items.model_copy(update={"recipes_wanted": ("i_rage",)})}
+        update={
+            "items": mini_scenario().items.model_copy(
+                update={"recipes_wanted": ("i_rage",), "hold_components": True}
+            )
+        }
     )
+    # Unwanted recipe components (bow+tear → shiv) must not unlock equip under hold.
+    shiv_parts = game(
+        board=(board_unit("u", "c_bramble"),),
+        items=(item("bow", "i_bow"), item("tear", "i_tear")),
+    )
+    assert ItemManagement().decide(shiv_parts, context(shiv_parts, only_rage)).intents == ()
+    # Wanted recipe components (bow+rod → rage) do unlock equip.
+    rage_parts = game(
+        board=(board_unit("u", "c_bramble"),),
+        items=(item("bow", "i_bow"), item("rod", "i_rod")),
+    )
+    assert _types_for(rage_parts, only_rage) == ("EQUIP_ITEM", "EQUIP_ITEM")
+    # Carousel: tear-only option is for unwanted shiv; rod is for wanted rage.
     carousel = game(
         phase="CAROUSEL",
-        carousel_options=(CarouselOption(index=0, item_ids=("i_bow",)),),
+        carousel_options=(
+            CarouselOption(index=0, item_ids=("i_tear",)),
+            CarouselOption(index=1, item_ids=("i_rod",)),
+        ),
     )
     picked = ItemManagement().decide(carousel, context(carousel, only_rage))
     assert picked.intents[0].params.type is ActionType.PICK_CAROUSEL
+    assert picked.intents[0].params.option_index == 1

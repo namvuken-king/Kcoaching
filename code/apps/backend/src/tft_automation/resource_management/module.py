@@ -18,6 +18,7 @@ from tft_automation.shared.models.actions import (
     BuyChampionParams,
     BuyXpParams,
     IntentParams,
+    NoopParams,
     PlaceUnitParams,
     RerollShopParams,
     SellChampionParams,
@@ -92,6 +93,8 @@ def _params(step: Planned) -> IntentParams | None:
         return BuyXpParams(type=ActionType.BUY_XP)
     if step.action is ActionType.REROLL_SHOP:
         return RerollShopParams(type=ActionType.REROLL_SHOP)
+    if step.action is ActionType.NOOP:
+        return NoopParams(type=ActionType.NOOP, reason_code=step.reason)
     return None
 
 

@@ -170,6 +170,7 @@ def test_startup_guards() -> None:
     remote = dev.model_copy(update={"api": dev.api.model_copy(update={"host": "8.8.8.8"})})
     _expect("G-11", remote, wiring_for(dev))
 
+    # D-5: group C on simulator/dev is allowed (study_only); G-13 does not fire.
     hinted = dev.model_copy(
         update={
             "advisor": dev.advisor.model_copy(
@@ -177,7 +178,7 @@ def test_startup_guards() -> None:
             )
         }
     )
-    _expect("G-13", hinted, wiring_for(dev))
+    SafetyGuard(hinted).assert_startup(hinted, wiring_for(hinted))
     empty = replace(wiring_for(dev), enabled_features=())
     _expect("G-13", dev, empty)
 
@@ -201,8 +202,6 @@ def test_startup_guards() -> None:
     quiet.assert_startup(unacked, wiring_for(live))
     silent = SafetyGuard(dev)
     silent.assert_startup(dev, wiring_for(dev))
-    with pytest.raises(TftError):
-        SafetyGuard(hinted).assert_startup(hinted, wiring_for(dev))
 
 
 def _expect(guard_id: str, config: object, wiring: Wiring) -> None:

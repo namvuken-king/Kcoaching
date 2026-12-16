@@ -17,8 +17,20 @@ from tft_automation.shared.errors import TftError
 pytestmark = pytest.mark.unit
 
 _ACK = {"safety.riot_policy_acknowledged": True}
+# personal_local forbids group C (V-19); clear C flags inherited from dev.yaml.
+_NO_GROUP_C = {
+    "advisor.features.augment_hint": False,
+    "advisor.features.shop_marks": False,
+    "advisor.features.item_craft": False,
+    "advisor.features.board_hint": False,
+    "advisor.features.economy_hint": False,
+    "advisor.features.carousel": False,
+    "advisor.features.item_select": False,
+    "advisor.features.milestone_notice": False,
+}
 _OVERWOLF = {
     **_ACK,
+    **_NO_GROUP_C,
     "policy.profile": "personal_local",
     "policy.overwolf_approval_ref": "OW",
     "overlay.enabled": True,

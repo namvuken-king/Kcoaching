@@ -158,8 +158,10 @@ def test_live_flags_do_not_invent_a_stage() -> None:
     assert followed.started_mid_match is False
 
 
-def test_pipeline_stub_returns_no_intents() -> None:
+def test_empty_enabled_features_builds_no_modules() -> None:
+    """R-14: zero enabled features ⇒ no decision modules (not a catalog stub)."""
     pipeline = DecisionPipeline(())
+    assert pipeline.modules == ()
     state = GameState(
         source="simulator",
         session_id="s",

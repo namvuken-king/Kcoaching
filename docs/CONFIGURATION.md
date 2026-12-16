@@ -312,6 +312,17 @@ session: { max_matches_per_session: 20 }
 simulator: { clock_mode: realtime }
 scenario: { surrender_at_stage: "3-5" }
 policy: { profile: study_only }
+# Group C on for simulator DecisionPipeline (D-5 / R-14). Live keeps these false (V-20).
+advisor:
+  features:
+    augment_hint: true
+    shop_marks: true
+    item_craft: true
+    board_hint: true
+    economy_hint: true
+    carousel: true
+    item_select: true
+    milestone_notice: true
 ```
 ```yaml
 # config/live-advisor.yaml
@@ -353,7 +364,7 @@ simulator: { fault_injection: { enabled: false } }
 | V-17 | `adapter.type = live_advisor` ⇒ `safety.riot_policy_acknowledged = true` (sau khi `policy_review.md` có ngày; chỉ xác nhận đã đọc, không thay thế tuân thủ) | `SAFETY_VIOLATION` |
 | V-18 | `policy.profile = study_only` ⇒ `adapter.type ≠ live_advisor` (R-01) | `SAFETY_VIOLATION` |
 | V-19 | `policy.profile = personal_local` ⇒ **mọi** cờ realtime (`augment_hint, shop_marks, item_craft, board_hint, economy_hint, carousel, item_select, milestone_notice`) = false (R-01, R-14) | `SAFETY_VIOLATION` |
-| V-20 | Cờ nhóm C = true: trên **`live_advisor` luôn từ chối** (D-5), bất kể profile/ref/ack. Trên simulator/replay: cần `riot_approved` + `riot_approval_ref` ≠ null + `riot_policy_acknowledged` | `SAFETY_VIOLATION` |
+| V-20 | Cờ nhóm C = true: trên **`live_advisor` luôn từ chối** (D-5), bất kể profile/ref/ack. Trên **simulator/replay** được phép bật (EXECUTE / nghiên cứu) | `SAFETY_VIOLATION` (chỉ live) |
 | V-21 | `overlay.enabled = true` ⇒ `click_through = true`, `exclude_from_capture = true`, `context_isolation = true`, `node_integration = false` (R-07, R-16; guard G-14) | `SAFETY_VIOLATION` |
 | V-22 | `clip_recorder.enabled = true` ⇒ `privacy.store_frames = true` (R-13) | `CFG_INVALID` |
 | V-23 | `recognition.inference.device = gpu` ⇒ `cpu_fallback = true`; `timeout_ms < watchdog_ms`; `scan.*_ms > 0` (R-04, R-11) | `CFG_INVALID` |

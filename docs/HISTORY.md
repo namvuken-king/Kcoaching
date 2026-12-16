@@ -140,4 +140,17 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Không sửa code. Checklist ROADMAP §P3 / TESTING_PLAN / MODULE_SPEC / SAFETY D-5/D-6 → `AUDIT_P1_P5.md` mục P3.
 - Nợ P2 (không sửa): OpenAPI schema response; ROUND_MILESTONE count vs timeline; stale payload `seconds`; begin_match FATAL untested; stale-by-tick trên replay/live; F-22; SIGINT/`serve`.
 
+## 2026-12-16 – P3 conditional (feature freeze)
+
+- **R-14:** `DecisionPipeline` lọc module theo `enabled_features`; sim/test/dev bật nhóm C; live giữ A/B (V-20).
+- **RV-02:** SM emit `SCENARIO_MILESTONE_REACHED` 1 lần / milestone / trận (`stage` + `milestone`).
+- **API 409:** phiên nhiều trận đang chạy (không sleep); test ×30.
+- **Resource:** shop rỗng / all-None → intent `NOOP` reason `POOL_EXHAUSTED` (không Diagnostic).
+- **Pipeline:** `run(state, directive)` dùng directive caller khi khác `None`.
+- Test: filter feature có catalog; rename stub/bootstrap; siết augments ≥3 + items wanted/unwanted.
+- Nợ P3 (không sửa): TTL/priority literal trong test; import-linter AST contract (chờ xác nhận); props reserve/interest; scripted.py comment; intent key uniqueness; INTENT_REJECTED stale → P4.
+- Gate (Windows): ruff/format/mypy PASS; `lint-imports` **WDAC** chặn `grimp._rustgrimp` (cần Linux/CI); unit+safety **510** passed / 1 skipped; full **521** passed / 2 skipped / 3 deselected; cov **92.66%**; package P3 + `pipeline.py` **100%**.
+- Đo mặc định: 1 và 3 trận → `LIMIT_REACHED`; đầu hàng `3-5` / `SURRENDERED`; `SCENARIO_MILESTONE_REACHED` = 3/trận (`2-1`,`3-1`,`3-5`); tắt hết feature C → không module / không intent module.
+- API 409 flaky: ×30 liên tiếp đều pass.
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

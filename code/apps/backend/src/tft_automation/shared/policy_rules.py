@@ -29,7 +29,7 @@ def collect_policy_violations(snapshot: PolicySnapshot) -> tuple[str, ...]:
     V-18: study_only cannot select live_advisor.
     V-19: personal_local cannot enable any realtime (group C) flag.
     V-20: group C on live_advisor is always rejected (D-5), regardless of profile/ref/ack.
-         On simulator/replay, a group C flag still requires riot_approved + ref + ack.
+         On simulator/replay, group C may be enabled (EXECUTE / research) without riot_approved.
     """
     realtime_on = [
         feature for feature in REALTIME_FEATURES if snapshot.features.get(feature, False)
@@ -42,14 +42,6 @@ def collect_policy_violations(snapshot: PolicySnapshot) -> tuple[str, ...]:
     if snapshot.adapter_type is Mode.LIVE_ADVISOR and realtime_on:
         # D-5: live never runs group C, including riot_approved + ref + ack.
         found.append("V-20")
-    else:
-        approved = (
-            snapshot.profile is PolicyProfile.RIOT_APPROVED
-            and reference_present(snapshot.riot_approval_ref)
-            and snapshot.riot_policy_acknowledged
-        )
-        if realtime_on and not approved:
-            found.append("V-20")
     if snapshot.adapter_type is Mode.LIVE_ADVISOR and not snapshot.riot_policy_acknowledged:
         found.append("V-17")
     return tuple(found)

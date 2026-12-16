@@ -55,10 +55,13 @@ _CASES: tuple[tuple[str, dict[str, object], ErrorCode, str], ...] = (
         ErrorCode.SAFETY_VIOLATION,
         "V-19",
     ),
-    ("dev", {"advisor.features.shop_marks": True}, ErrorCode.SAFETY_VIOLATION, "V-20"),
     (
-        "dev",
-        {"policy.profile": "riot_approved", "advisor.features.item_craft": True},
+        "live-advisor",
+        {
+            **_LIVE_ACK,
+            "policy.profile": "personal_local",
+            "advisor.features.shop_marks": True,
+        },
         ErrorCode.SAFETY_VIOLATION,
         "V-20",
     ),

@@ -73,6 +73,7 @@ class LoopFields:
     _virtual: float
     _features: tuple[AdvisorFeature, ...]
     _request_seeds: tuple[int, ...] | None
+    _milestones_emitted: set[str]
 
     def _dispatch(self, event: SmEvent, guards: dict[str, bool]) -> Transition | None:
         raise NotImplementedError  # pragma: no cover

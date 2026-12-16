@@ -38,10 +38,6 @@ def _expected(
         rules.append("V-19")
     if adapter is Mode.LIVE_ADVISOR and realtime:
         rules.append("V-20")
-    else:
-        approved = profile is PolicyProfile.RIOT_APPROVED and bool(ref and ref.strip()) and ack
-        if realtime and not approved:
-            rules.append("V-20")
     if adapter is Mode.LIVE_ADVISOR and not ack:
         rules.append("V-17")
     return rules
@@ -99,23 +95,30 @@ def test_policy_is_immutable() -> None:
     with pytest.raises(AttributeError):
         policy._enabled.add(AdvisorFeature.AUGMENT_HINT)  # type: ignore[attr-defined]
     assert policy.allows(AdvisorFeature.STATIC_REFERENCE) is True
-    assert policy.allows(AdvisorFeature.AUGMENT_HINT) is False
+    # dev.yaml enables group C for simulator DecisionPipeline (R-14).
+    assert policy.allows(AdvisorFeature.AUGMENT_HINT) is True
 
 
-def test_env_and_override_cannot_enable_realtime_flags() -> None:
-    with pytest.raises(TftError) as from_env:
-        load("dev", environ={"TFTA__ADVISOR__FEATURES__AUGMENT_HINT": "true"})
-    assert "V-20" in from_env.value.context["rules"]
-    with pytest.raises(TftError) as from_set:
-        load("sim", overrides={"advisor.features.carousel": True})
-    assert "V-20" in from_set.value.context["rules"]
+def test_env_and_override_cannot_enable_realtime_flags_on_live() -> None:
+    # Simulator/dev may enable group C (D-5). Live still rejects via V-20.
+    loaded = load("sim", overrides={"advisor.features.carousel": True})
+    assert loaded.config.advisor.features.carousel is True
     with pytest.raises(TftError) as personal:
         load(
             "dev",
             overrides={"policy.profile": "personal_local", "advisor.features.item_select": True},
         )
     assert "V-19" in personal.value.context["rules"]
-    assert "V-20" in personal.value.context["rules"]
+    with pytest.raises(TftError) as live_c:
+        load(
+            "live-advisor",
+            overrides={
+                "safety.riot_policy_acknowledged": True,
+                "policy.profile": "personal_local",
+                "advisor.features.augment_hint": True,
+            },
+        )
+    assert "V-20" in live_c.value.context["rules"]
 
 
 def test_live_rejects_group_c_even_when_riot_approved() -> None:

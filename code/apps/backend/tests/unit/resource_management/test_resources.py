@@ -33,6 +33,42 @@ def _kinds(state: object, scenario: object | None = None) -> tuple[str, ...]:
     return tuple(intent.params.type.value for intent in result.intents)  # type: ignore[attr-defined]
 
 
+def test_exhausted_shop_emits_noop_pool_exhausted() -> None:
+    """TESTING_PLAN: empty shop or all-None slots → NOOP intent (reason POOL_EXHAUSTED).
+
+    Chose ActionIntent NOOP over Diagnostic: DATA_FLOW §2.2 lists POOL_EXHAUSTED as a
+    NOOP reason_code; SM lifecycle POOL_EXHAUSTED from Diagnostic remains separate.
+    """
+    empty = game(level=3, gold=30, board=(), bench=(), shop=())
+    empty_result = _decide(empty)
+    noop = [intent for intent in empty_result.intents if intent.params.type is ActionType.NOOP]
+    assert len(noop) == 1
+    assert noop[0].params.reason_code == "POOL_EXHAUSTED"
+    assert noop[0].reason_code == "POOL_EXHAUSTED"
+    blanks = game(level=3, gold=30, board=(), bench=(), shop=(None, None, None))
+    blank_result = _decide(blanks)
+    blank_noop = [
+        intent for intent in blank_result.intents if intent.params.type is ActionType.NOOP
+    ]
+    assert len(blank_noop) == 1
+    assert blank_noop[0].params.reason_code == "POOL_EXHAUSTED"
+    # Non-empty shop that simply misses targets is not "exhausted".
+    miss = mini_scenario().model_copy(
+        update={
+            "economy": mini_scenario().economy.model_copy(update={"fill_board_fallback": "none"})
+        }
+    )
+    stocked = game(
+        level=1,
+        gold=30,
+        board=(),
+        bench=(),
+        shop=shop(("c_tide", 1)),
+    )
+    stocked_kinds = _kinds(stocked, miss)
+    assert "NOOP" not in stocked_kinds
+
+
 def test_place_then_level_and_buy_respect_gold_floors() -> None:
     placed = game(
         level=2,
@@ -42,9 +78,10 @@ def test_place_then_level_and_buy_respect_gold_floors() -> None:
         shop=(),
     )
     result = _decide(placed)
-    assert _kinds(placed) == ("PLACE_UNIT", "BUY_XP")
+    assert _kinds(placed) == ("PLACE_UNIT", "NOOP", "BUY_XP")
     assert result.intents[0].params.to.row == "A"  # type: ignore[attr-defined]
     assert result.intents[0].params.to.col == 1  # type: ignore[attr-defined]
+    assert result.intents[1].params.reason_code == "POOL_EXHAUSTED"  # type: ignore[attr-defined]
     bought = game(level=1, gold=15, board=(), bench=(), shop=shop(("c_bramble", 1)))
     buy = _decide(bought)
     assert _kinds(bought) == ("BUY_CHAMPION",)
@@ -213,7 +250,8 @@ def test_invalid_cells_bad_stages_and_interest_block_spends() -> None:
         ),
         shop=(),
     )
-    assert _kinds(parked, cells) == ()
+    assert _kinds(parked, cells) == ("NOOP",)
+    assert _decide(parked, cells).intents[0].params.reason_code == "POOL_EXHAUSTED"  # type: ignore[attr-defined]
     assert _params(Planned(ActionType.PLACE_UNIT, "PLACE")) is None
     full = tuple(board_unit(f"u{i}", "c_bramble", "ABCD"[i // 7], (i % 7) + 1) for i in range(7))
     tight = game(stage=stage("3-2"), level=7, gold=51, board=full, bench=())
@@ -315,13 +353,15 @@ def test_zero_catalog_costs_roles_and_board_zones() -> None:
         unplaced,
         _ctx(unplaced, board={"roles": "nope", "formation": "cluster"}),
     )
-    assert skipped.intents == ()
+    assert tuple(intent.params.type for intent in skipped.intents) == (ActionType.NOOP,)
+    assert skipped.intents[0].params.reason_code == "POOL_EXHAUSTED"
     mixed = game(
         stage=stage("1-1"),
         level=3,
         gold=10,
         board=(bench_unit("on_board", "c_oak", 0),),
         bench=(board_unit("on_bench", "c_flint", "D", 2),),
+        shop=shop(("c_bramble", 99)),
     )
     placed = _decide(mixed)
     assert _kinds(mixed) == ("PLACE_UNIT",)

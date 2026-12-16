@@ -69,15 +69,24 @@ def test_alias_unreadable_unknown_and_empty() -> None:
 
 
 def test_non_numeric_weights_score_as_zero() -> None:
-    state = game(phase=Phase.AUGMENT_SELECT, offered_augments=_offers("aug_gold"))
+    """≥3 offers: non-numeric weight/tier must not change ranking (treated as 0)."""
+    # aug_gold_b is catalog tier=gold; silvers are tier=silver. priority_list ranks
+    # aug_gold_b after several others — a mistaken non-zero priority weight can still
+    # prefer it, so we zero every weight and prove tie-break picks index 0.
+    ids = ("aug_silver_c", "aug_silver_b", "aug_gold_b")
+    state = game(phase=Phase.AUGMENT_SELECT, offered_augments=_offers(*ids))
     ctx = context(state)
     values = dict(ctx.params.values)
     augments = dict(values["augments"])
     weights = dict(augments["weights"])
     weights["priority"] = "high"
+    weights["tier"] = "medium"
+    weights["comp_fit"] = "low"
     augments["weights"] = weights
     scores = dict(augments["tier_scores"])
     scores["silver"] = "x"
+    scores["gold"] = "y"
+    scores["prismatic"] = "z"
     augments["tier_scores"] = scores
     values["augments"] = augments
     result = AugmentSelection().decide(
@@ -89,4 +98,10 @@ def test_non_numeric_weights_score_as_zero() -> None:
             capabilities=ctx.capabilities,
         ),
     )
+    assert len(state.offered_augments) >= 3
     assert result.intents[0].params.index == 0
+    assert result.intents[0].scores is not None
+    assert result.intents[0].scores["total"] == 0.0
+    # Numeric tier alone picks gold-tier aug_gold_b (index 2); proves "high" was unused.
+    numeric = AugmentSelection().decide(state, context(state, _plan(0, 1, 0)))
+    assert numeric.intents[0].params.index == 2

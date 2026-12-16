@@ -117,6 +117,7 @@ class SessionLoop(StepOps, FaultOps):
         self._started_at = ""
         self._virtual = 0.0
         self._request_seeds = None
+        self._milestones_emitted = set()
         self.machine.resume_state = None
         self.flags = LiveFlags()
         self._recovery = RecoveryCoordinator(self._config.recovery, self._guard.stop)

@@ -117,10 +117,21 @@ def test_health_status_start_stop_and_report(tmp_path: Path) -> None:
         ack = socket.receive_json()
         assert ack["type"] == "ack"
         assert "state" in ack
-    started = client.post("/api/session/start", json={})
+
+    # 409 while a multi-match session is still running (1-match SHORT can finish
+    # before the second POST; do not use sleep).
+    busy_client, busy_runtime, _busy_cfg = _client(tmp_path / "busy", matches=20)
+    started = busy_client.post("/api/session/start", json={"seeds": list(range(1, 21))})
     assert started.status_code == 200
-    second = client.post("/api/session/start", json={})
+    assert busy_runtime.manager.running is True  # type: ignore[attr-defined]
+    second = busy_client.post("/api/session/start", json={})
     assert second.status_code == 409
+    stopped_busy = busy_client.post("/api/session/stop")
+    assert stopped_busy.status_code == 200
+    assert busy_runtime.manager.running is False  # type: ignore[attr-defined]
+
+    one_match = client.post("/api/session/start", json={})
+    assert one_match.status_code == 200
     status = client.get("/api/session")
     assert status.status_code == 200
     deadline = status.json()

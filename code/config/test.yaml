@@ -8,4 +8,15 @@ simulator:
   fault_injection: {enabled: true}
 data_catalog: {source: local, tft_set: "fixture_mini"}
 policy: {profile: study_only}
+# Same group-C set as sim.yaml so DecisionPipeline modules stay attached under R-14.
+advisor:
+  features:
+    augment_hint: true
+    shop_marks: true
+    item_craft: true
+    board_hint: true
+    economy_hint: true
+    carousel: true
+    item_select: true
+    milestone_notice: true
 reporting: {output_dir: .tmp/test-reports, results_dir: .tmp/test-results}
