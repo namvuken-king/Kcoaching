@@ -95,7 +95,16 @@ Nguồn: ROADMAP §P3, TESTING_PLAN (gameplay_scenario / item / resource / augme
 | Không test SM emit `SCENARIO_MILESTONE_REACHED` từ `milestones_reached` | (thiếu) vs MODULE_SPEC §9 / DATA_FLOW §3 | High |
 | Property tests dùng `mini_scenario`/`fixture_mini`, chưa thử matrix với **base config + default.yaml** đầy đủ phase dài (ngoài B-02/unit thuần) | `tests/decision_factory.py`; props modules | Low |
 | `test_intent_keys_cover_every_action` kiểm uniqueness key, không phải hành vi pipeline thật | `test_pipeline.py:132-165` | Low |
+| `test_stub_pipeline_still_returns_nothing`: `DecisionPipeline(())` gán `enabled_features=()` nhưng `modules=None` → vẫn `_default_modules()`; empty intents do thiếu catalog/scenario (`pipeline.py:64-66`), **không** chứng minh lọc feature | `test_pipeline.py:55-60` | High |
+| `test_non_numeric_weights_score_as_zero`: 1 offer → `index==0` luôn; weights không chứng minh đổi hạng | `test_augments.py:71-93` | Medium |
+| `...unwanted_recipes_stay_out` nửa sau chỉ assert type với 1 option carousel | `test_items.py:148-173` | Medium |
+| Resource TESTING_PLAN “pool cạn → NOOP” thiếu dưới `tests/unit/resource_management/` | (thiếu) | Medium |
+| Props resource: `spent ≤ gold` nhưng không property-assert `min_gold_reserve` / lãi (unit riêng có) | `test_resources_props.py:46-61` | Low |
+| Import-linter “Decision modules stay pure” cấm subset package, không bằng AST “chỉ shared”; AST = `test_decision_imports.py` | `pyproject.toml:159-174` | Low |
+| `pipeline.run(state, directive)` bỏ directive caller khi đã load scenario (luôn rebuild) | `pipeline.py:64-68` | Medium |
 | Không thấy assert tự so với chính fixture RULES kiểu P2; decision tests nhìn chung so với hành vi mong đợi | — | OK |
+
+Bổ sung từ rà soát độc lập ([P3 modules](a377596e-28b9-4aad-8f73-c84aa9e4756e), [P3 MODULE_SPEC](8c75cce7-8a40-4f98-ae67-525616192615)).
 
 ### 10.3 Vượt scope P3 → defer P4+
 
@@ -118,11 +127,14 @@ Nguồn: ROADMAP §P3, TESTING_PLAN (gameplay_scenario / item / resource / augme
 
 **Medium**
 
-4. Đổi tên / tách `test_bootstrap_builds_a_live_pipeline` → sim bootstrap.
+4. Đổi tên / tách `test_bootstrap_builds_a_live_pipeline` và `test_stub_pipeline_still_returns_nothing` (không overclaim feature filter / live).
 5. Literal TTL/priority trong test decision/scenario → đọc config / `DEFAULT_INTENT_PRIORITY`.
-6. Báo cáo coverage riêng 4 package P3 ≥ `quality.coverage_core`.
+6. Báo cáo coverage riêng 4 package P3 ≥ `quality.coverage_core` (ROADMAP 90% vs `fail_under` 80% global).
+7. Siết `test_non_numeric_weights` (≥2 offers); `unwanted_recipes` thật sự loại recipe; thêm pool-cạn→NOOP nếu thuộc P3.
+8. Document / align `run(..., directive=)` — rebuild từ scenario vs chấp nhận directive ngoài.
 
 **Low**
 
-7. Thêm 1–2 case decision với config mặc định (không chỉ `mini_scenario` rút gọn) cho regression OQ.
-8. Document rõ trong MODULE_SPEC/AUDIT: gate feature ở pipeline (R-14) vs controller (lớp 2) — hiện comment `pipeline.py:22-23` mâu thuẫn MODULE_SPEC §11.9.
+9. Thêm 1–2 case decision với config mặc định (không chỉ `mini_scenario`) cho regression OQ.
+10. Document rõ R-14: lọc module ở pipeline/bootstrap vs gate publish ở ActionController — comment `pipeline.py:22-23` mâu thuẫn MODULE_SPEC §11.9.
+11. Props: reserve/interest; siết import-linter cho khớp AST allowlist.
