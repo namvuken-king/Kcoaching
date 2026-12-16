@@ -55,6 +55,29 @@ _CASES: tuple[tuple[str, dict[str, object], ErrorCode, str], ...] = (
         ErrorCode.SAFETY_VIOLATION,
         "V-19",
     ),
+    # V-20: study_only (or missing ref/ack) cannot enable group C on sim/dev.
+    (
+        "dev",
+        {
+            "policy.profile": "study_only",
+            "policy.riot_approval_ref": None,
+            "safety.riot_policy_acknowledged": False,
+            "advisor.features.shop_marks": True,
+        },
+        ErrorCode.SAFETY_VIOLATION,
+        "V-20",
+    ),
+    (
+        "dev",
+        {
+            "policy.profile": "riot_approved",
+            "policy.riot_approval_ref": None,
+            "safety.riot_policy_acknowledged": False,
+            "advisor.features.item_craft": True,
+        },
+        ErrorCode.SAFETY_VIOLATION,
+        "V-20",
+    ),
     (
         "live-advisor",
         {

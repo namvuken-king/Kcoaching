@@ -38,6 +38,10 @@ def _expected(
         rules.append("V-19")
     if adapter is Mode.LIVE_ADVISOR and realtime:
         rules.append("V-20")
+    else:
+        approved = profile is PolicyProfile.RIOT_APPROVED and bool(ref and ref.strip()) and ack
+        if realtime and not approved:
+            rules.append("V-20")
     if adapter is Mode.LIVE_ADVISOR and not ack:
         rules.append("V-17")
     return rules
@@ -95,30 +99,67 @@ def test_policy_is_immutable() -> None:
     with pytest.raises(AttributeError):
         policy._enabled.add(AdvisorFeature.AUGMENT_HINT)  # type: ignore[attr-defined]
     assert policy.allows(AdvisorFeature.STATIC_REFERENCE) is True
-    # dev.yaml enables group C for simulator DecisionPipeline (R-14).
+    # dev.yaml unlocks group C via riot_approved + offline ref + ack (V-20).
     assert policy.allows(AdvisorFeature.AUGMENT_HINT) is True
 
 
-def test_env_and_override_cannot_enable_realtime_flags_on_live() -> None:
-    # Simulator/dev may enable group C (D-5). Live still rejects via V-20.
-    loaded = load("sim", overrides={"advisor.features.carousel": True})
-    assert loaded.config.advisor.features.carousel is True
+def test_env_and_override_cannot_enable_realtime_flags_without_approval() -> None:
+    # study_only / missing ref or ack cannot enable C (V-20). Live always rejects C.
+    with pytest.raises(TftError) as from_study:
+        load(
+            "dev",
+            overrides={
+                "policy.profile": "study_only",
+                "policy.riot_approval_ref": None,
+                "safety.riot_policy_acknowledged": False,
+                "advisor.features.augment_hint": True,
+            },
+        )
+    assert "V-20" in from_study.value.context["rules"]
+    with pytest.raises(TftError) as missing_ref:
+        load("sim", overrides={"policy.riot_approval_ref": None})
+    assert "V-20" in missing_ref.value.context["rules"]
+    with pytest.raises(TftError) as missing_ack:
+        load("sim", overrides={"safety.riot_policy_acknowledged": False})
+    assert "V-20" in missing_ack.value.context["rules"]
     with pytest.raises(TftError) as personal:
         load(
             "dev",
             overrides={"policy.profile": "personal_local", "advisor.features.item_select": True},
         )
     assert "V-19" in personal.value.context["rules"]
+    assert "V-20" in personal.value.context["rules"]
+
+
+def test_sim_group_c_requires_approval_live_always_blocks() -> None:
+    """V-20 a/b/c: sim needs approved gate; live rejects C even when approved."""
+    # (a) sim + C without ref → reject
+    with pytest.raises(TftError) as no_ref:
+        load("sim", overrides={"policy.riot_approval_ref": None})
+    assert "V-20" in no_ref.value.context["rules"]
+    # (a) sim + C without ack → reject
+    with pytest.raises(TftError) as no_ack:
+        load("sim", overrides={"safety.riot_policy_acknowledged": False})
+    assert "V-20" in no_ack.value.context["rules"]
+    # (b) sim + riot_approved + ref + ack + C → valid (env yaml)
+    ok = load("sim")
+    assert ok.config.policy.profile is PolicyProfile.RIOT_APPROVED
+    assert ok.config.policy.riot_approval_ref
+    assert ok.config.safety.riot_policy_acknowledged is True
+    assert ok.config.advisor.features.shop_marks is True
+    # (c) live + riot_approved + ref + ack + C → still blocked
     with pytest.raises(TftError) as live_c:
-        load(
-            "live-advisor",
-            overrides={
-                "safety.riot_policy_acknowledged": True,
-                "policy.profile": "personal_local",
-                "advisor.features.augment_hint": True,
+        FeaturePolicy.resolve(
+            profile=PolicyProfile.RIOT_APPROVED,
+            adapter_type=Mode.LIVE_ADVISOR,
+            features={
+                feature: feature is AdvisorFeature.AUGMENT_HINT for feature in AdvisorFeature
             },
+            riot_approval_ref="REF-TEST",
+            riot_policy_acknowledged=True,
         )
-    assert "V-20" in live_c.value.context["rules"]
+    assert live_c.value.code is ErrorCode.SAFETY_VIOLATION
+    assert live_c.value.context["rules"] == ["V-20"]
 
 
 def test_live_rejects_group_c_even_when_riot_approved() -> None:

@@ -1,14 +1,19 @@
 environment: test
 logging: {level: DEBUG, console: false, dir: .tmp/test-logs}
 session: {max_matches_per_session: 3, seed_start: 1000}
-safety: {emergency_stop_hotkey: null, stop_latency_budget_ms: 500}
+safety:
+  emergency_stop_hotkey: null
+  stop_latency_budget_ms: 500
+  # Same offline gate as sim.yaml (V-20). Ref is NOT a real Riot approval.
+  riot_policy_acknowledged: true
 simulator:
   clock_mode: accelerated
   speed_multiplier: 100
   fault_injection: {enabled: true}
 data_catalog: {source: local, tft_set: "fixture_mini"}
-policy: {profile: study_only}
-# Same group-C set as sim.yaml so DecisionPipeline modules stay attached under R-14.
+policy:
+  profile: riot_approved
+  riot_approval_ref: OFFLINE-TEST-INTERNAL
 advisor:
   features:
     augment_hint: true

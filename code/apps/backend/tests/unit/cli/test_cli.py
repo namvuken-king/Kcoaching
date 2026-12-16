@@ -39,7 +39,7 @@ def test_version_and_config_summary() -> None:
     body = summary.getvalue()
     assert "environment=dev" in body
     assert "adapter=simulator" in body
-    assert "policy_profile=study_only" in body
+    assert "policy_profile=riot_approved" in body
     assert "config_hash=" in body
 
 

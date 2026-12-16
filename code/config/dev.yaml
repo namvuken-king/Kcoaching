@@ -2,6 +2,12 @@ environment: dev
 logging: {level: DEBUG}
 session: {max_matches_per_session: 3}
 simulator: {clock_mode: accelerated, speed_multiplier: 10}
+# Offline-only: riot_approved + ref + ack unlock group C (V-20, 17/12/2026).
+# riot_approval_ref is an INTERNAL label — NOT a real Riot approval. Live never uses this to enable C.
+policy:
+  profile: riot_approved
+  riot_approval_ref: OFFLINE-DEV-INTERNAL
+safety: {riot_policy_acknowledged: true}
 advisor:
   features:
     augment_hint: true

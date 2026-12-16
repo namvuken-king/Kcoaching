@@ -49,6 +49,12 @@ def test_dev_test_and_sim_load() -> None:
     assert test.config.safety.emergency_stop_hotkey is None
     assert sim.config.adapter.type is Mode.SIMULATOR
     assert sim.config.scenario.surrender_at_stage == "3-5"
+    # Offline gate for group C (V-20, 17/12/2026) — ref is an internal label.
+    for loaded in (dev, test, sim):
+        assert loaded.config.policy.profile is PolicyProfile.RIOT_APPROVED
+        assert loaded.config.policy.riot_approval_ref
+        assert loaded.config.safety.riot_policy_acknowledged is True
+        assert loaded.config.advisor.features.shop_marks is True
     assert dev.warnings == ()
     assert dev.config_hash == load("dev").config_hash
     assert config_hash(dev.config) == dev.config_hash

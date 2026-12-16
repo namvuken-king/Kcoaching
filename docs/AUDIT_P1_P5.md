@@ -1,17 +1,17 @@
-# AUDIT_P1_P5 – Rà soát triển khai P1→P5 (16/12/2026)
+# AUDIT_P1_P5 – Rà soát triển khai P1→P5 (16–17/12/2026)
 
 Audit sau khi đóng băng tính năng (D-5/D-6 docs + V-20). Mục tiêu: ghi lệch so với docs, stub, rủi ro an toàn, và việc cần làm trước P6 / meta_sync. **Không** mở tính năng mới ngoài phạm vi duyệt có điều kiện.
 
-Commit tham chiếu: P1 duyệt `0094a9b`; P2 duyệt `134b2f62`; P3 conditional (hash trong báo cáo / HISTORY).
+Commit tham chiếu: P1 duyệt `0094a9b`; P2 duyệt `134b2f62`; P3 conditional `99dcc69` → vòng 2 (hash trong báo cáo).
 
 ## 1. Tóm tắt
 
 | Phase | Trạng thái code | Gate / duyệt | Rủi ro chính |
 |---|---|---|---|
-| P0 | Đủ skeleton + FeaturePolicy | **Đã duyệt** | V-20 đã siết D-5 |
+| P0 | Đủ skeleton + FeaturePolicy | **Đã duyệt** | V-20 (khôi phục 17/12/2026) |
 | P1 | `data_catalog` + `simulator` | **Đã duyệt** (`0094a9b`) | Nợ nhẹ bên dưới |
 | P2 | session + api + reporting repo | **Đã duyệt** (`134b2f62`) | Nợ P2 bên dưới (không sửa ngay) |
-| P3 | scenario + 3 decision thuần | **Sửa có điều kiện** (mục 10) | Nợ P3 bên dưới |
+| P3 | scenario + 3 decision thuần | **Vòng 2 — chờ duyệt** | Nợ P3 bên dưới |
 | P4 | action_controller + dashboard khung | Có code, chờ duyệt | EXECUTE trong sim runtime; feature gate R-14 |
 | P5 | recognition + replay + clip_recorder | Có code, chờ duyệt | F-22; stale-by-tick trên observe |
 
@@ -34,31 +34,29 @@ Sau duyệt `134b2f62` (Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+saf
 
 ## 1d. Nợ P3 (KHÔNG sửa trừ khi tiện tay khi đổi tên/comment)
 
-Sau sửa có điều kiện P3 (HIGH 1–3 + MEDIUM 4–6):
-
 - Literal priority/TTL hardcode trong test decision (`test_directive.py:40-41`, `test_items.py:32-33`, `test_resources.py:52`, `test_augments.py:49`).
 - import-linter yếu hơn test AST "chỉ shared" (**đề xuất** thêm contract — **CHỜ XÁC NHẬN**).
-- Property test chưa kiểm reserve/interest (`test_resources_props.py:46-61`).
-- Đổi tên `test_bootstrap_builds_a_live_pipeline` → đã đổi thành `test_bootstrap_simulator_pipeline_loads_scenario` trong đợt này.
-- Comment cũ ở `simulator/scripted.py:3` (TODO OQ-03 “Priorities… in P3”).
+- Property test chưa kiểm reserve/interest (`test_resources_props.py`).
+- Comment cũ ở `simulator/scripted.py:3` (TODO OQ-03).
 - `test_intent_keys_cover_every_action` chỉ kiểm key không trùng.
 - **69 INTENT_REJECTED "stale" / 3 trận:** để review ở **P4** (Action Controller).
+- **`run(state, directive)`:** pipeline đã dùng directive caller, nhưng decision modules **không đọc** `ctx.directive` để đổi intent (test chỉ chứng minh directive được lưu / stage-tagged scripted module). Xem lại ở **P4/P5**.
 
 ## 1e. DEFER (P4+)
 
-- **P4:** ActionController EXECUTE trong runtime sim; `/ws/state` streaming; stop giữa intent (`controller.py:197-218`); feature gate R-14 đầy đủ ở controller; INTENT_REJECTED stale volume.
-- **P5:** observe path replay, I-10, F-22 watchdog; stale-by-tick trên observe.
-- **P6:** `/ws/advisor`, `HEALTH_SUMMARY`, F-22 live; G-17/G-18/G-19.
-- **P7:** ReportGenerator siết I-06 INCOMPLETE; I-09 JSONL↔WS.
+- **P4:** ActionController EXECUTE; feature gate R-14 ở controller; INTENT_REJECTED stale; directive→intent coupling.
+- **P5:** observe path replay, I-10, F-22; stale-by-tick.
+- **P6:** `/ws/advisor`, G-17…G-19; không dựng module C trên live.
+- **P7:** ReportGenerator I-06; I-09 JSONL↔WS.
 
-## 2. Khớp SAFETY / D-5
+## 2. Khớp SAFETY / D-5 / V-20 (17/12/2026)
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Live không EXECUTE | Chưa `build_live_runtime` (P6). Replay SUGGEST_ONLY. Sim EXECUTE qua bootstrap sim. |
-| Nhóm C trên live | V-20 + G-13: live luôn chặn C. Sim/replay/test/dev **bật C** trong env YAML để DecisionPipeline gắn module (R-14). |
-| G-17 / G-18 / G-19 | **P6** — P3 không có field Legend WR / scouting / MMR. |
-| session → action_controller | Được phép (sim + observe); barrier test |
+| Nhóm C trên live | V-20 + G-13: **luôn chặn**, kể cả `riot_approved`+ref+ack. |
+| Nhóm C trên sim/replay | V-20: chỉ khi `riot_approved` + `riot_approval_ref` (nhãn **nội bộ offline**, không phải duyệt Riot thật) + `riot_policy_acknowledged`. `dev`/`test`/`sim` YAML dùng cổng này. `base` giữ `study_only` + C=false. |
+| Không profile live dùng `riot_approved` để bật C | **Đúng** — live-advisor = `personal_local` + chỉ A/B. |
 
 ## 3–8
 
@@ -74,41 +72,29 @@ Giữ các mục lệch TESTING_PLAN / stub / meta_sync / kết luận như trư
 
 ---
 
-## 10. Đối chiếu P3 — sửa có điều kiện (audit tip `fbdabcc`)
+## 10. Đối chiếu P3 — vòng 1 (`99dcc69`) + vòng 2
 
-Nguồn: ROADMAP §P3, TESTING_PLAN, MODULE_SPEC §4–7 + R-14, DATA_FLOW RV-02, SAFETY D-5.
+### 10.1 Đạt từ vòng 1 (giữ)
 
-### 10.1 Checklist DoD (sau sửa)
+R-14 filter; `SCENARIO_MILESTONE_REACHED`; API 409×30; augments/items tests; pool NOOP intent.
 
-| Hạng mục | Kết quả | Evidence |
-|---|---|---|
-| `gameplay_scenario` loader + directive + SURRENDER | **Đạt** | như trước |
-| `SCENARIO_MILESTONE_REACHED` từ SM | **Đạt** | `steps.py:_note_scenario_milestones`; 1 lần / milestone / trận; `test_rv02_events.py` |
-| 3 decision modules + phase merge | **Đạt** | như trước |
-| `enabled_features` lọc module (R-14) | **Đạt** | `pipeline.py:_modules_for_features`; bootstrap sim/replay truyền `policy.enabled()`; sim/test/dev bật C |
-| `run(state, directive)` dùng directive caller | **Đạt** | `pipeline.py:92-96`; test tagged reason |
-| Pool cạn → NOOP | **Đạt** | `plan.py` → intent `NOOP`/`POOL_EXHAUSTED` (không Diagnostic) |
-| B-02 / coverage package P3 | **Đạt** (đo lại khi gate) | ROADMAP ≥90%; trước đó 100% statement+branch |
-| D-5 live không C | **Đạt** | V-20; live-advisor YAML chỉ A/B |
+### 10.2 Vòng 2 (chưa duyệt `99dcc69`)
 
-### 10.2 Sửa có điều kiện — bảng 1–6
-
-| # | Mục | Trạng thái | File:line (chính) |
+| # | Mục | Trạng thái | File:line |
 |---|---|---|---|
-| 1 | `enabled_features` lọc module + config C trên sim/test/dev + test tắt/bật + rename stub | **Đã làm** | `pipeline.py:22-44,130-141`; `runtime.py:127-135`; `replay.py:180`; `sim.yaml`/`test.yaml`/`dev.yaml`; `test_pipeline.py` filter/rename; `test_manager.py` rename |
-| 2 | Emit `SCENARIO_MILESTONE_REACHED` 1×/milestone/trận | **Đã làm** | `steps.py:271-287`; `test_rv02_events.py` count vs `default.yaml` milestones |
-| 3 | Flaky API 409 (SHORT 1 trận kết thúc trước) | **Đã làm** | `test_api.py` 409 trên phiên 20 trận đang chạy; chứng minh 30× |
-| 4 | Pool cạn → NOOP `POOL_EXHAUSTED` | **Đã làm** | `plan.py:82-85,216-220`; `module.py` NoopParams; lý do chọn **intent** (DATA_FLOW §2.2 reason_code), không Diagnostic |
-| 5 | `run` dùng directive truyền vào | **Đã làm** | `pipeline.py:92-96`; `test_pipeline.py` stage-tagged |
-| 6 | Củng cố augments ≥3 + items wanted/unwanted | **Đã làm** | `test_augments.py`; `test_items.py` |
+| 1 | Props NOOP + `_shop_exhausted` không tính `used_shop` | **Đã làm** | `plan.py:216-220`; `test_resources_props.py` |
+| 2 | Khôi phục V-20 cũ + env YAML `riot_approved`+ref+ack | **Đã làm** | `policy_rules.py`; `sim`/`test`/`dev.yaml`; CONFIGURATION; safety/config tests |
+| 3 | Giải thích C-off vẫn thấy PICK_* / SELECT_AUGMENT | **Giải thích (không sửa)** | xem §10.3 |
 
-### 10.3 Vượt scope P3 → defer P4+
+### 10.3 C-off: vì sao timeline vẫn có PICK_ITEM_CHOICE / PICK_CAROUSEL / SELECT_AUGMENT?
 
-| Mục | Defer |
-|---|---|
-| Feature gate hủy intent / `FEATURE_DISABLED_BY_POLICY` | **P4** ActionController |
-| Không dựng DecisionPipeline C trên live | **P6** bootstrap R-14 |
-| INTENT_REJECTED stale volume | **P4** |
-| G-17…G-19 / F-22 observe | **P6** / **P5** |
+**Không** phải decision module / scenario (R-14 tắt module ⇒ pipeline không sinh các intent đó).
 
-Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào `HISTORY.md`.
+**Simulator tự áp dụng khi hết thời phase** (`_timeout`):
+
+- `simulator/rules/flow.py:156-171` — hết `ticks_left` ở `CAROUSEL` / `AUGMENT` / `ITEM` → gọi `apply_carousel` / `apply_augment` / `apply_item` với index ngẫu nhiên.
+- `simulator/rules/offers.py:60,71,82` — các `apply_*` gọi `note_action(...)` → đếm vào `MatchResult.actions`.
+
+Vậy số liệu action trên timeline/match result vẫn tăng dù advisor không gợi ý (không intent từ DecisionPipeline).
+
+Khi hoàn thành mỗi phase, bổ sung gate vào `HISTORY.md`.

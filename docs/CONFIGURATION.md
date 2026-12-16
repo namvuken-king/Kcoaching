@@ -19,7 +19,7 @@
 | `sim` | `config/sim.yaml` | `simulator` | Phiên 20 trận đầy đủ | Realtime, 20 trận, báo cáo đủ định dạng |
 | `live-advisor` | `config/live-advisor.yaml` | `live_advisor` | Quan sát + A/B trên game thật | Read-only cưỡng chế, capture bật, `fault_injection` cấm, không lưu frame mặc định; `policy.profile = personal_local`; **chỉ nhóm A/B** (D-5); mọi cờ nhóm C = false trên live (V-19, G-13) |
 
-**Chính sách theo môi trường (R-01, D-5):** `dev/test/sim` dùng `policy.profile = study_only`; `live-advisor` dùng **`personal_local`** (A/B). Enum `riot_approved` giữ cho schema/test nhưng không dùng cho kế hoạch sản phẩm live. Tổ hợp (profile × cờ) kiểm bằng TESTING_PLAN §10.1; trên live mọi cờ C bị từ chối.
+**Chính sách theo môi trường (R-01, D-5, quyết định V-20 17/12/2026):** `base` mặc định `study_only` + nhóm C = false. `dev`/`test`/`sim` bật nhóm C cho DecisionPipeline bằng **`riot_approved` + `riot_approval_ref` (nhãn nội bộ offline, KHÔNG phải phê duyệt thật của Riot) + `riot_policy_acknowledged`**. `live-advisor` dùng **`personal_local`** (chỉ A/B); trên live mọi cờ C bị từ chối (V-20/G-13) kể cả khi có `riot_approved`+ref+ack — **không** profile live nào dùng `riot_approved` để bật C.
 
 ## 3. `config/base.yaml` (mẫu đầy đủ)
 
@@ -31,7 +31,7 @@ adapter:
 
 policy:                               # R-01: ràng buộc chính sách như ràng buộc kiến trúc (SAFETY §2.2)
   profile: study_only                 # study_only | personal_local | riot_approved
-  riot_approval_ref: null             # chỉ dùng cho riot_approved: tham chiếu xác nhận bằng văn bản của Riot (V-20)
+  riot_approval_ref: null             # V-20: với riot_approved trên sim/replay; trên offline là nhãn nội bộ (vd OFFLINE-*-INTERNAL), KHÔNG phải phê duyệt Riot thật
   overwolf_approval_ref: null         # tham chiếu xác nhận ứng dụng Overwolf của dự án đã được duyệt; bắt buộc nếu overlay.backend=overwolf hoặc live.state_source∈{gep,hybrid} (V-24, V-25). Quyết định 15/12/2026
 
 session:
@@ -168,7 +168,7 @@ advisor:
   features:                           # R-01/R-14: cờ theo tính năng, bất biến sau khi nạp; MẶC ĐỊNH TẮT trừ nhóm A/B
     static_reference: true            # nhóm A: tham chiếu tĩnh/trước trận (bảng recipe, danh sách comp từ catalog)
     post_game_report: true            # nhóm B: hậu trận (timeline, báo cáo)
-    augment_hint: false               # nhóm C: trên live luôn false (D-5); chỉ có ý nghĩa simulator/replay research
+    augment_hint: false               # nhóm C: trên live luôn false (D-5); sim/replay chỉ khi riot_approved+ref+ack (V-20, 17/12/2026)
     shop_marks: false
     item_craft: false
     board_hint: false                 # ĐỀ XUẤT – OQ-15
@@ -311,8 +311,12 @@ adapter: { type: simulator }
 session: { max_matches_per_session: 20 }
 simulator: { clock_mode: realtime }
 scenario: { surrender_at_stage: "3-5" }
-policy: { profile: study_only }
-# Group C on for simulator DecisionPipeline (D-5 / R-14). Live keeps these false (V-20).
+# V-20 (17/12/2026): sim/replay needs riot_approved + ref + ack to enable group C.
+# riot_approval_ref = INTERNAL offline label — NOT a real Riot approval. Live never uses this path for C.
+policy:
+  profile: riot_approved
+  riot_approval_ref: OFFLINE-SIM-INTERNAL
+safety: { riot_policy_acknowledged: true }
 advisor:
   features:
     augment_hint: true
@@ -364,7 +368,7 @@ simulator: { fault_injection: { enabled: false } }
 | V-17 | `adapter.type = live_advisor` ⇒ `safety.riot_policy_acknowledged = true` (sau khi `policy_review.md` có ngày; chỉ xác nhận đã đọc, không thay thế tuân thủ) | `SAFETY_VIOLATION` |
 | V-18 | `policy.profile = study_only` ⇒ `adapter.type ≠ live_advisor` (R-01) | `SAFETY_VIOLATION` |
 | V-19 | `policy.profile = personal_local` ⇒ **mọi** cờ realtime (`augment_hint, shop_marks, item_craft, board_hint, economy_hint, carousel, item_select, milestone_notice`) = false (R-01, R-14) | `SAFETY_VIOLATION` |
-| V-20 | Cờ nhóm C = true: trên **`live_advisor` luôn từ chối** (D-5), bất kể profile/ref/ack. Trên **simulator/replay** được phép bật (EXECUTE / nghiên cứu) | `SAFETY_VIOLATION` (chỉ live) |
+| V-20 | Cờ nhóm C = true: trên **`live_advisor` luôn từ chối** (D-5), bất kể profile/ref/ack. Trên **simulator/replay**: cần `riot_approved` + `riot_approval_ref` ≠ null + `riot_policy_acknowledged` (quyết định 17/12/2026; ref offline = nhãn nội bộ, không phải duyệt Riot thật) | `SAFETY_VIOLATION` |
 | V-21 | `overlay.enabled = true` ⇒ `click_through = true`, `exclude_from_capture = true`, `context_isolation = true`, `node_integration = false` (R-07, R-16; guard G-14) | `SAFETY_VIOLATION` |
 | V-22 | `clip_recorder.enabled = true` ⇒ `privacy.store_frames = true` (R-13) | `CFG_INVALID` |
 | V-23 | `recognition.inference.device = gpu` ⇒ `cpu_fallback = true`; `timeout_ms < watchdog_ms`; `scan.*_ms > 0` (R-04, R-11) | `CFG_INVALID` |

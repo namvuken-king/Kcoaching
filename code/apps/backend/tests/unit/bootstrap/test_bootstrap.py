@@ -32,7 +32,7 @@ def test_simulator_environments_boot() -> None:
     for environment in ("dev", "test", "sim"):
         boot, sink = _boot(environment)
         assert boot.loaded.config.adapter.type is Mode.SIMULATOR  # type: ignore[attr-defined]
-        assert boot.policy.profile.value == "study_only"  # type: ignore[attr-defined]
+        assert boot.policy.profile.value == "riot_approved"  # type: ignore[attr-defined]
         assert boot.wiring.action_mode is ExecutionMode.EXECUTE  # type: ignore[attr-defined]
         assert boot.wiring.state_machine_mode is StateMachineMode.DRIVE  # type: ignore[attr-defined]
         assert boot.wiring.executor is None  # type: ignore[attr-defined]

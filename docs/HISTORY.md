@@ -142,15 +142,18 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 
 ## 2026-12-16 – P3 conditional (feature freeze)
 
-- **R-14:** `DecisionPipeline` lọc module theo `enabled_features`; sim/test/dev bật nhóm C; live giữ A/B (V-20).
-- **RV-02:** SM emit `SCENARIO_MILESTONE_REACHED` 1 lần / milestone / trận (`stage` + `milestone`).
-- **API 409:** phiên nhiều trận đang chạy (không sleep); test ×30.
-- **Resource:** shop rỗng / all-None → intent `NOOP` reason `POOL_EXHAUSTED` (không Diagnostic).
-- **Pipeline:** `run(state, directive)` dùng directive caller khi khác `None`.
-- Test: filter feature có catalog; rename stub/bootstrap; siết augments ≥3 + items wanted/unwanted.
-- Nợ P3 (không sửa): TTL/priority literal trong test; import-linter AST contract (chờ xác nhận); props reserve/interest; scripted.py comment; intent key uniqueness; INTENT_REJECTED stale → P4.
-- Gate (Windows): ruff/format/mypy PASS; `lint-imports` **WDAC** chặn `grimp._rustgrimp` (cần Linux/CI); unit+safety **510** passed / 1 skipped; full **521** passed / 2 skipped / 3 deselected; cov **92.66%**; package P3 + `pipeline.py` **100%**.
-- Đo mặc định: 1 và 3 trận → `LIMIT_REACHED`; đầu hàng `3-5` / `SURRENDERED`; `SCENARIO_MILESTONE_REACHED` = 3/trận (`2-1`,`3-1`,`3-5`); tắt hết feature C → không module / không intent module.
-- API 409 flaky: ×30 liên tiếp đều pass.
+- **R-14:** `DecisionPipeline` lọc module theo `enabled_features`; sim/test/dev bật nhóm C; live giữ A/B.
+- **RV-02:** SM emit `SCENARIO_MILESTONE_REACHED` 1 lần / milestone / trận.
+- **API 409:** phiên nhiều trận; ×30. **Resource:** shop rỗng → `NOOP`/`POOL_EXHAUSTED`.
+- Commit `99dcc69` — Linux: lint-imports 8/8; full **1 fail** ổn định (`test_resources_props` NOOP) → **chưa duyệt**.
+
+## 2026-12-17 – P3 vòng 2 (feature freeze) + quyết định V-20
+
+- **V-20 (chủ dự án 17/12/2026):** khôi phục luật cũ — sim/replay bật nhóm C **chỉ** khi `riot_approved` + `riot_approval_ref` (nhãn **nội bộ offline**, không phải duyệt Riot) + `riot_policy_acknowledged`; live **luôn** chặn C (kể cả approved). Rút nới `99dcc69` trong `policy_rules.py`.
+- `sim`/`test`/`dev.yaml`: `riot_approved` + ref + ack + C; `base` giữ `study_only` + C=false.
+- **`_shop_exhausted`:** chỉ empty/all-None (không tính `used_shop`); props khớp; gắn `pytest.mark.unit` cho 3 file `*_props.py`.
+- C-off timeline PICK_*/SELECT_AUGMENT = simulator `_timeout` (`flow.py:156-171` + `offers.py` `note_action`), không phải decision module.
+- Gate (Windows): ruff/format/mypy PASS; `lint-imports` **WDAC**; unit+safety (xem báo cáo); full **527** passed / **2** skipped (Playwright thiếu; numpy C-ext WDAC) / **0** deselected; cov ~**92.7%**; P3 packages **100%**. Full ×3 liên tiếp xanh.
+- Đo test/dev/sim: 1 và 3 trận → `LIMIT_REACHED`, `3-5`/`SURRENDERED`; có BUY_CHAMPION, PLACE_UNIT, EQUIP_ITEM, REROLL_SHOP, BUY_XP, PICK_*, SELECT_AUGMENT, SURRENDER.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

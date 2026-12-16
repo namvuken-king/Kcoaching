@@ -1,11 +1,14 @@
 """Property tests: a decide call never spends more gold than the player has."""
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.decision_factory import bench_unit, board_unit, context, game, mini_catalog, shop
 
 from tft_automation.resource_management import ResourceManagement
 from tft_automation.shared.enums import ActionType
+
+pytestmark = pytest.mark.unit
 
 _MARK = settings(max_examples=30, deadline=None)
 
@@ -45,9 +48,14 @@ def test_spend_is_bounded_and_deterministic(
     assert first.model_dump() == second.model_dump()
     rules = mini_catalog().economy_rules()
     spent = 0
+    shop_empty = not state.shop or all(slot is None for slot in state.shop)
     for intent in first.intents:
         kind = intent.params.type
-        assert kind is not ActionType.NOOP
+        if kind is ActionType.NOOP:
+            # NOOP only when the offered shop is truly empty / all-None.
+            assert intent.params.reason_code == "POOL_EXHAUSTED"
+            assert shop_empty
+            continue
         if kind is ActionType.BUY_CHAMPION:
             slot = state.shop[intent.params.shop_slot]
             assert slot is not None
@@ -59,3 +67,5 @@ def test_spend_is_bounded_and_deterministic(
         elif kind is ActionType.PLACE_UNIT or kind is ActionType.SELL_CHAMPION:
             assert any(unit.unit_id == intent.params.unit_id for unit in bench)
     assert spent <= gold
+    # This strategy always stocks one buyable slot — must not emit POOL_EXHAUSTED.
+    assert not any(intent.params.type is ActionType.NOOP for intent in first.intents)

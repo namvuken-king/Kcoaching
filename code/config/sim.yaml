@@ -3,8 +3,12 @@ adapter: {type: simulator}
 session: {max_matches_per_session: 20}
 simulator: {clock_mode: realtime}
 scenario: {surrender_at_stage: "3-5"}
-policy: {profile: study_only}
-# Group C on for simulator EXECUTE (D-5 / R-14). Live keeps these false.
+# Offline-only: riot_approved + ref + ack unlock group C for DecisionPipeline (V-20, 17/12/2026).
+# riot_approval_ref is an INTERNAL label for the offline simulator — NOT a real Riot approval.
+policy:
+  profile: riot_approved
+  riot_approval_ref: OFFLINE-SIM-INTERNAL
+safety: {riot_policy_acknowledged: true}
 advisor:
   features:
     augment_hint: true

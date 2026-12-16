@@ -170,7 +170,7 @@ def test_startup_guards() -> None:
     remote = dev.model_copy(update={"api": dev.api.model_copy(update={"host": "8.8.8.8"})})
     _expect("G-11", remote, wiring_for(dev))
 
-    # D-5: group C on simulator/dev is allowed (study_only); G-13 does not fire.
+    # V-20 (17/12/2026): group C on sim/dev is allowed with riot_approved + ref + ack.
     hinted = dev.model_copy(
         update={
             "advisor": dev.advisor.model_copy(
@@ -179,6 +179,17 @@ def test_startup_guards() -> None:
         }
     )
     SafetyGuard(hinted).assert_startup(hinted, wiring_for(hinted))
+    # Missing approval on simulator + C → G-13 (V-20). Use approved wiring so
+    # FeaturePolicy.from_config is not asked to resolve an illegal snapshot.
+    unapproved = dev.model_copy(
+        update={
+            "policy": dev.policy.model_copy(
+                update={"profile": PolicyProfile.STUDY_ONLY, "riot_approval_ref": None}
+            ),
+            "safety": dev.safety.model_copy(update={"riot_policy_acknowledged": False}),
+        }
+    )
+    _expect("G-13", unapproved, wiring_for(dev))
     empty = replace(wiring_for(dev), enabled_features=())
     _expect("G-13", dev, empty)
 

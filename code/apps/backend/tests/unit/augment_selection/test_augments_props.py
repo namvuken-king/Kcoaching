@@ -1,5 +1,6 @@
 """Chosen augment indexes stay inside the offer list."""
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.decision_factory import context, game
@@ -7,6 +8,8 @@ from tests.decision_factory import context, game
 from tft_automation.augment_selection import AugmentSelection
 from tft_automation.shared.enums import ActionType, Phase
 from tft_automation.shared.models.units import AugmentOffer
+
+pytestmark = pytest.mark.unit
 
 _IDS = (
     "aug_gold",

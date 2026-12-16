@@ -1,11 +1,14 @@
 """Property tests for item decisions."""
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.decision_factory import board_unit, context, game, item
 
 from tft_automation.item_management import ItemManagement
 from tft_automation.shared.enums import ActionType
+
+pytestmark = pytest.mark.unit
 
 _MARK = settings(max_examples=25, deadline=None)
 
