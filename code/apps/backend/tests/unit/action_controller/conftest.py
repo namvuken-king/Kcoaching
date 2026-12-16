@@ -32,7 +32,9 @@ from tft_automation.shared.models.units import BoardPos, ItemInstance, ShopSlot,
 
 
 class BoomExecutor:
-    """Fails if execute is ever called."""
+    """Fails if execute is ever called. Marked simulator so wiring mistakes surface loudly."""
+
+    adapter_type = Mode.SIMULATOR
 
     def __init__(self) -> None:
         self.calls = 0
@@ -40,6 +42,21 @@ class BoomExecutor:
     def execute(self, intent: ActionIntent) -> None:
         self.calls += 1
         raise AssertionError(intent.intent_id)
+
+
+class SimExecutor:
+    """Minimal EXECUTE double with adapter_type=simulator."""
+
+    adapter_type = Mode.SIMULATOR
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def execute(self, incoming: ActionIntent) -> object:
+        from tft_automation.shared.models.actions import ActionResult
+
+        self.calls.append(incoming.intent_id)
+        return ActionResult(intent_id=incoming.intent_id, status="EXECUTED", executed_tick=1)
 
 
 def action_config(**overrides: object) -> ActionConfig:

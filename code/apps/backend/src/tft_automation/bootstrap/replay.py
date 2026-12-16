@@ -30,6 +30,7 @@ from tft_automation.shared.enums import (
     ErrorClass,
     ErrorCode,
     ExecutionMode,
+    Level,
     Mode,
     StateMachineMode,
 )
@@ -105,8 +106,12 @@ def build_replay_runtime(
     *,
     results_dir: Path | None = None,
     sleeper: Callable[[float], None] | None = None,
+    controller: ActionController | None = None,
 ) -> ReplayRuntime:
-    """Wire the read-only adapter, recognizer, and SUGGEST_ONLY controller."""
+    """Wire the read-only adapter, recognizer, and SUGGEST_ONLY controller.
+
+    Live and replay never send input. An EXECUTE controller is rejected here.
+    """
     loaded = boot.loaded
     catalog = load_catalog(loaded.config.data_catalog, loaded.code_root)
     layout = load_layout(_resolve(loaded.code_root, loaded.config.recognition.layout_profile))
@@ -139,16 +144,30 @@ def build_replay_runtime(
     root = results_dir or _resolve(loaded.code_root, loaded.config.reporting.results_dir)
     repository = ResultRepository(root, write_retries=loaded.config.storage.write_retries)
     pipeline = _pipeline(boot, catalog)
-    controller = ActionController(
-        mode=ExecutionMode.SUGGEST_ONLY,
-        executor=None,
-        output=NullAdvisorOutput(),
-        gate=boot.guard.gate(),
-        features=boot.policy,
-        cfg=loaded.config.action,
-        log=boot.logger,
-        suggestion_ttl_ms=loaded.config.advisor.suggestion_ttl_ms,
-    )
+    chosen = controller
+    if chosen is None:
+        chosen = ActionController(
+            mode=ExecutionMode.SUGGEST_ONLY,
+            executor=None,
+            output=NullAdvisorOutput(),
+            gate=boot.guard.gate(),
+            features=boot.policy,
+            cfg=loaded.config.action,
+            log=boot.logger,
+            suggestion_ttl_ms=loaded.config.advisor.suggestion_ttl_ms,
+        )
+    elif chosen.mode is ExecutionMode.EXECUTE:
+        boot.logger.emit(
+            EventType.SAFETY_VIOLATION,
+            {"guard": "replay_suggest_only", "mode": chosen.mode.value},
+            level=Level.ERROR,
+        )
+        raise TftError(
+            ErrorCode.SAFETY_VIOLATION,
+            ErrorClass.FATAL,
+            {"guard": "replay_suggest_only", "mode": chosen.mode.value},
+            message="build_replay_runtime rejects EXECUTE controllers; live never sends input",
+        )
     wiring = replace(boot.wiring, executor=None, read_only=adapter)
     boot.guard.assert_startup(loaded.config, wiring)
     manager = SessionManager(
@@ -159,7 +178,7 @@ def build_replay_runtime(
         source=adapter,
         repository=repository,
         pipeline=pipeline,
-        controller=controller,
+        controller=chosen,
         mode=StateMachineMode.OBSERVE,
         enabled_features=boot.policy.enabled(),
         recognizer=recognizer,

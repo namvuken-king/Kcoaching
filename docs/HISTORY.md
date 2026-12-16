@@ -162,4 +162,14 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Nợ P3 bổ sung L1–L4 → `AUDIT_P1_P5.md` §1d (không sửa code).
 - Đối chiếu P4 (không sửa code): ROADMAP §P4 / TESTING_PLAN / MODULE_SPEC §8 / DATA_FLOW / SAFETY D-5 → `AUDIT_P1_P5.md` mục P4. Kết luận: 69 stale mid-batch = **thiết kế**; S-05/I-04 test yếu; E-02/E-05/I-04 thật còn lệch.
 
+## 2026-12-17 – P4 DUYỆT CÓ ĐIỀU KIỆN (audit `fdaa9dd`) — HIGH/MED
+
+- **STOP mid-batch:** re-check STOP/`permit` trước mỗi dispatch; phần còn lại `CANCELLED` (`stopped`).
+- **S-05/I-04:** spy/fail-on-call reachable trên SUGGEST path + `build_replay_runtime` thật.
+- **Stale mid-batch:** unit trên `SimulatorAdapter` thật; SM không cộng streak; re-plan tick sau. Giữ thiết kế (63 stale + 6 rate-limit).
+- **EXECUTE↔simulator-only** guard (controller + `build_simulator_runtime` + `build_replay_runtime`). Live không gửi input.
+- **E-02** realtime ±10% (marker `benchmark`); **E-05** soak 100×3 (marker `soak`); params từ fixture.
+- Log mọi `CANCELLED`; non-`TftError` → `FAILED`. LOW → Nợ P4.
+- Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **526** (14 deselected: e2e/benchmark/soak); full (unit|safety|integration|e2e|benchmark) **539** / 1 skipped; cov **92.80%**. E-02 wall/virtual **+1.21%** (~6.4s); E-05 **32.6s** 100/100 LIMIT_REACHED.
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

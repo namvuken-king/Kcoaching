@@ -27,7 +27,15 @@ lint-imports
 python -m pytest -m "unit or safety" --cov=tft_automation --cov-fail-under=80
 ```
 Báo cáo gate phải gồm cả `ruff format --check` (không chỉ `ruff check`).
-- Test dùng config `test.yaml` (clock `accelerated` ×100, seed cố định); **không `sleep` thật** – dùng `FakeClock` khi có thể.
+
+**E-02 / E-05 (marker riêng — không vào job `unit or safety`):** tham số lấy từ `tests/fixtures/p4_e02_realtime.yaml` và `tests/fixtures/p4_e05_soak.yaml`.
+```bash
+# E-02 realtime ±10% (benchmark; có sleep tường)
+python -m pytest -m "benchmark and e2e" tests/e2e/test_e02_realtime.py -q --no-cov
+# E-05 soak 100 seed × 3 trận (soak; accelerated)
+python -m pytest -m soak tests/e2e/test_e05_soak.py -q --no-cov
+```
+- Test dùng config `test.yaml` (clock `accelerated` ×100, seed cố định); **không `sleep` thật** – dùng `FakeClock` khi có thể (trừ E-02 realtime).
 - Test không được phụ thuộc mạng, không phụ thuộc game thật, không phụ thuộc thứ tự chạy.
 - Mọi bug sửa xong thêm một regression test mang ID bug.
 - Test đặt tên: `test_<module>_<behavior>_<condition>`.

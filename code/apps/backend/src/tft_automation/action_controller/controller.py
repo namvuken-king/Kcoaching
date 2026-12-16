@@ -17,7 +17,7 @@ from tft_automation.config.schema_session import ActionConfig
 from tft_automation.safety_guard.gate import SafetyGate
 from tft_automation.shared.contracts.protocols import AdvisorOutput, ExecutableAdapter
 from tft_automation.shared.contracts.protocols import FeaturePolicy as FeatureView
-from tft_automation.shared.enums import ErrorClass, ErrorCode, ExecutionMode, Level
+from tft_automation.shared.enums import ErrorClass, ErrorCode, ExecutionMode, Level, Mode
 from tft_automation.shared.errors import TftError
 from tft_automation.shared.event_types import EventType
 from tft_automation.shared.models.actions import (
@@ -66,6 +66,18 @@ class ActionController:
                 {"mode": mode.value, "executor": executor is not None},
                 message="EXECUTE requires an executor and SUGGEST_ONLY forbids one",
             )
+        if mode is ExecutionMode.EXECUTE and executor is not None:
+            adapter_type = getattr(executor, "adapter_type", None)
+            if adapter_type is not Mode.SIMULATOR:
+                raise TftError(
+                    ErrorCode.SAFETY_VIOLATION,
+                    ErrorClass.FATAL,
+                    {
+                        "mode": mode.value,
+                        "adapter_type": None if adapter_type is None else str(adapter_type),
+                    },
+                    message="EXECUTE only accepts a simulator executor",
+                )
         self.mode = mode
         self._executor = executor
         self._output: AdvisorOutput = _Silent() if output is None else output
@@ -79,6 +91,12 @@ class ActionController:
         self._last_tick: int | None = None
         self._last_at = 0.0
         self.routed: list[str] = []
+        if self._log is not None and mode is ExecutionMode.EXECUTE:
+            self._log.emit(
+                EventType.SAFETY_CHECK_PASSED,
+                {"guard": "execute_simulator_only", "mode": mode.value},
+                level=Level.INFO,
+            )
 
     @property
     def cancelled(self) -> bool:
@@ -97,7 +115,11 @@ class ActionController:
         if not intents:
             return ()
         if self._cancelled or self._gate.is_stopped():
-            return tuple(_cancelled(item, "stopped") for item in intents)
+            rows = tuple(
+                _Row(index, item, _cancelled(item, "stopped")) for index, item in enumerate(intents)
+            )
+            self._record(rows, state.tick)
+            return tuple(_require(row) for row in rows)
         rows = tuple(_Row(index, intent) for index, intent in enumerate(intents))
         self._conflicts(rows)
         self._stale(rows, state)
@@ -203,6 +225,9 @@ class ActionController:
             if surrendered:
                 row.result = _cancelled(row.intent, "surrender")
                 continue
+            if self._stopped_before_dispatch(row.intent):
+                row.result = _cancelled(row.intent, "stopped")
+                continue
             if self.mode is ExecutionMode.SUGGEST_ONLY and state.spectating:
                 row.result = _cancelled(row.intent, "spectating")
                 cleared = True
@@ -216,6 +241,12 @@ class ActionController:
             clear = getattr(self._output, "suggestion_clear", None)
             if callable(clear):
                 clear()
+
+    def _stopped_before_dispatch(self, intent: ActionIntent) -> bool:
+        """Re-check STOP/permit immediately before each dispatch (MODULE_SPEC §8)."""
+        if self._cancelled or self._gate.is_stopped():
+            return True
+        return not self._gate.permit(intent, self.mode)
 
     def _dispatch(self, intent: ActionIntent, state: GameState) -> ActionResult:
         if self.mode is ExecutionMode.EXECUTE:
@@ -252,6 +283,22 @@ class ActionController:
                 error_code=exc.code,
                 detail=exc.error_class.value,
             )
+        except Exception as exc:
+            self._emit(
+                EventType.INTENT_FAILED,
+                {
+                    "intent_id": intent.intent_id,
+                    "error_code": ErrorCode.STATE_INCONSISTENT.value,
+                    "detail": type(exc).__name__,
+                },
+                level=Level.WARN,
+            )
+            return ActionResult(
+                intent_id=intent.intent_id,
+                status="FAILED",
+                error_code=ErrorCode.STATE_INCONSISTENT,
+                detail=type(exc).__name__,
+            )
 
     def _record(self, rows: tuple[_Row, ...], tick: int) -> None:
         for row in rows:
@@ -263,6 +310,16 @@ class ActionController:
                         "intent_id": row.intent.intent_id,
                         "error_code": _code(result),
                         "detail": result.detail,
+                    },
+                    tick=tick,
+                )
+            elif result.status == "CANCELLED":
+                self._emit(
+                    EventType.INTENT_REJECTED,
+                    {
+                        "intent_id": row.intent.intent_id,
+                        "status": "CANCELLED",
+                        "reason": result.detail or "",
                     },
                     tick=tick,
                 )

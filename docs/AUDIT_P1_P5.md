@@ -12,7 +12,7 @@ Commit tham chiếu: P1 `0094a9b`; P2 `134b2f62`; P3 duyệt tip `300ab35` / n�
 | P1 | `data_catalog` + `simulator` | **Đã duyệt** (`0094a9b`) | Nợ nhẹ bên dưới |
 | P2 | session + api + reporting repo | **Đã duyệt** (`134b2f62`) | Nợ P2 bên dưới (không sửa ngay) |
 | P3 | scenario + 3 decision thuần | **Đã duyệt** (`300ab35` / `2718484`) | Nợ P3 bên dưới |
-| P4 | action_controller + dashboard khung | Có code, **đang đối chiếu** | Stale mid-batch (thiết kế); test S-05/I-04 yếu; E-02/E-05 |
+| P4 | action_controller + dashboard khung | **DUYỆT CÓ ĐIỀU KIỆN** (audit `fdaa9dd`) — sửa HIGH/MED | Xem §11.6 + Nợ P4 |
 | P5 | recognition + replay + clip_recorder | Có code, chờ duyệt | F-22; stale-by-tick trên observe |
 
 ## 1b. Nợ P1 (không sửa ngay)
@@ -45,7 +45,18 @@ Sau duyệt tip `300ab35` (Linux: unit+safety 517, full 528/1 skipped ×3, cov 9
 - **L2:** chưa có test safety V-20 cho **replay** adapter (probe đã thấy luật đúng).
 - **L3:** decision module chưa đọc `ctx.directive` để đổi intent (`run` chỉ lưu directive). Xem lại P4/P5.
 - **L4:** `dev`/`sim`/`test` dùng `policy.profile=riot_approved` + ref `OFFLINE-*-INTERNAL`; log/CLI in `policy_profile=riot_approved` dễ đọc nhầm là đã duyệt Riot thật. **Đề xuất** in kèm ref hoặc cảnh báo `"internal"` — **ĐỀ XUẤT – CHỜ XÁC NHẬN**.
-- **69 INTENT_REJECTED "stale" / 3 trận:** phân tích ở §11 (P4) — **thiết kế**, không phải bug P3.
+- **69 INTENT_REJECTED / 3 trận:** thực tế **63 stale** + **6 rate-limit** (event log); `MatchResult.rejected_intents` chỉ đếm reject phía adapter (chủ yếu stale mid-batch). Thiết kế — giữ (17/12/2026).
+
+## 1f. Nợ P4 (KHÔNG sửa trừ khi tiện)
+
+Sau conditional `fdaa9dd` (HIGH/MED đã làm ở §11.6):
+
+- `suggestion_ttl_ms=4000` mặc định hardcode ở `controller.py` (bootstrap đã truyền giá trị config).
+- Thứ tự sort trước projection/rate limit lệch MODULE_SPEC §8 bước 5/6 (hành vi vẫn ổn).
+- `cancel_all` không bao giờ reset.
+- E-01/E-07/E-08 chỉ chạy SHORT; E-08 dùng stage `2-1` thay vì `2-5` → căn lại hoặc ghi rõ fixture.
+- `ActionConfig` hardcode trong conftest AC; nên nạp từ `base.yaml`.
+- Audit cũ trích `runtime.py` cho feature gate; gate thật nằm ở controller.
 
 ## 1e. DEFER (P5+)
 
@@ -84,7 +95,7 @@ Giữ các mục lệch TESTING_PLAN / stub / meta_sync / kết luận như trư
 
 ---
 
-## 11. Đối chiếu P4 — docs only (không sửa code)
+## 11. Đối chiếu P4 — docs only rồi **DUYỆT CÓ ĐIỀU KIỆN** (`fdaa9dd`)
 
 Nguồn: ROADMAP §P4, TESTING_PLAN (`action_controller`, E-01…E-10, S-04/S-05, I-01/I-02/I-04, F-18), MODULE_SPEC §8, DATA_FLOW, SAFETY D-5/D-6.
 
@@ -119,11 +130,11 @@ Nguồn: ROADMAP §P4, TESTING_PLAN (`action_controller`, E-01…E-10, S-04/S-05
 - Feature gate **chỉ** SUGGEST_ONLY (`controller.py:176-180`).
 - Live không gửi input: chưa `build_live_runtime`; replay `executor=None` SUGGEST_ONLY; chỉ sim bootstrap gắn `SimulatorAdapter` EXECUTE (`runtime.py:62-65`). Barrier: `tests/safety/test_readonly_execute_barrier.py`.
 
-**(b) ~69 INTENT_REJECTED `"intent is stale"` / 3 trận — thiết kế hay lỗi?**
+**(b) ~69 INTENT_REJECTED / 3 trận — thiết kế hay lỗi?**
 
-- **Thiết kế.** Controller stale dùng **một** `GameState` snapshot cho cả batch (`controller.py:117-125`). Sau intent đầu `EXECUTED`, `SimulatorAdapter` so `based_on_state_hash` với state **đã đổi** → `"intent is stale"` (`adapter.py:140-148`).
-- SM ghi chú rõ và **không** cộng streak recovery khi batch đã có EXECUTED/SUGGESTED (`steps.py:220-225`).
-- **Đề xuất (không sửa ngay):** (1) giữ + thêm unit test mid-batch stale với `SimulatorAdapter` thật; (2) hoặc (High nếu đổi hành vi) re-observe / cắt batch sau execute đầu / nâng `max_intents_per_tick=1` — cần quyết định sản phẩm.
+- **Thiết kế (giữ nguyên, quyết định 17/12/2026).** Controller stale dùng **một** `GameState` snapshot cho cả batch. Sau intent đầu `EXECUTED`, `SimulatorAdapter` so `based_on_state_hash` → `"intent is stale"`.
+- Phân tích probe: **63 stale + 6 rate-limit** qua 3 trận (event `INTENT_REJECTED`). `MatchResult.rejected_intents` chỉ gộp reject phía adapter (stale mid-batch + precondition adapter); rate-limit là controller-side.
+- SM **không** cộng streak recovery khi batch đã có EXECUTED/SUGGESTED. Intent bị loại lên kế hoạch lại sau 2–4 tick.
 
 **(c) SURRENDER**
 
@@ -178,5 +189,20 @@ Nguồn: ROADMAP §P4, TESTING_PLAN (`action_controller`, E-01…E-10, S-04/S-05
 7. Đổi tên test overclaim; đọc `ActionConfig` từ base.yaml trong conftest nơi hợp lý.
 8. E-08 align stage label với TESTING_PLAN hoặc ghi fixture_mini.
 9. Matrix feature gate R-14 (subset đủ).
+
+### 11.6 P4 conditional — đã sửa (chờ duyệt lại)
+
+| # | Hạng mục | Kết quả | Evidence |
+|---|---|---|---|
+| 1 | STOP mid-batch → CANCELLED phần còn lại | **Đã làm** | `controller.py` `_stopped_before_dispatch`; `test_stop_mid_batch_cancels_remaining_intents` |
+| 2 | S-05/I-04 test thật (spy reachable) | **Đã làm** | `test_s05_suggest_only_property_never_calls_execute`; `test_i04_replay_runtime_suggests_without_calling_execute` |
+| 3 | Mid-batch stale trên SimulatorAdapter thật | **Đã làm** | `tests/unit/simulator/test_mid_batch_stale.py` |
+| 4 | EXECUTE chỉ simulator (constructor + bootstrap) | **Đã làm** | `controller.py` ctor; `runtime.py` / `replay.py`; `test_execute_simulator_only.py` (3 case) |
+| 5 | E-02 / E-05 markers + fixture params | **Đã làm** | `test_e02_realtime.py` (benchmark); `test_e05_soak.py` (soak); fixtures `p4_e0*.yaml` |
+| 6 | Stale design giữ + docs/AUDIT 63+6 | **Đã làm** | MODULE_SPEC §8; DATA_FLOW; §11.2(b) |
+| 7 | Log mọi CANCELLED | **Đã làm** | `controller.py` `_record` + early-stop path |
+| 8 | non-TftError → FAILED + log | **Đã làm** | `controller.py` `_execute`; `test_non_tft_error_from_executor_becomes_failed` |
+
+LOW → §1f Nợ P4 (không sửa).
 
 Khi hoàn thành mỗi phase, bổ sung gate vào `HISTORY.md`.

@@ -1,0 +1,20 @@
+# E-05 soak params (DoD P4 / NFR-06). Loaded by tests; not hardcoded in the test body.
+session:
+  max_matches_per_session: 3
+seed_count: 100
+seed_start: 1
+completion_ratio_min: 0.99
+# Accelerated SHORT-style timing so soak stays practical; clock stays off realtime.
+simulator:
+  clock_mode: accelerated
+  speed_multiplier: 100
+  tick_rate_hz: 10
+  queue_ticks: 1
+  load_ticks: 1
+  planning_seconds: 1
+  combat_seconds: 1
+  carousel_seconds: 1
+  augment_select_seconds: 1
+  action_latency_ticks: 0
+  fault_injection:
+    enabled: false

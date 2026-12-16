@@ -245,7 +245,7 @@ class ActionController {
 }
 ```
 
-Pipeline `submit`: (1) `gate.isStopped()` → CANCELLED toàn bộ; (2) **loại xung đột/trùng** (cùng ô, cùng item; khi hai intent đụng nhau giữ intent có `priority` cao hơn – bảng ở DATA_FLOW §2.2 – hoà thì giữ intent tạo trước) – RV-07; (3) hết hạn: `expires_tick < state.tick` hoặc `based_on_state_hash` không còn hợp lệ → `INTENT_REJECTED_STALE`; (4) precondition theo **vàng/slot dự phóng** → `INTENT_REJECTED_PRECONDITION`; (5) rate limit → `INTENT_REJECTED_RATE_LIMIT`; (6) sắp theo `priority` giảm dần; (7) **feature gate (R-01, R-14)**: ở `SUGGEST_ONLY`, `features.allows(featureOf(intent))` sai ⇒ `ActionResult CANCELLED, detail=FEATURE_DISABLED_BY_POLICY` + event (mẫu thưa); (8) `gate.permit(intent, mode)`; (9) route: `EXECUTE` → `executor.execute`; `SUGGEST_ONLY` → `output.publish(toSuggestion(intent))` với `message_key/params` (không chuỗi tiếng Việt cứng; UI render qua `vi.json` – RV-08).
+Pipeline `submit`: (1) `gate.isStopped()` → CANCELLED toàn bộ; (2) **loại xung đột/trùng** (cùng ô, cùng item; khi hai intent đụng nhau giữ intent có `priority` cao hơn – bảng ở DATA_FLOW §2.2 – hoà thì giữ intent tạo trước) – RV-07; (3) hết hạn: `expires_tick < state.tick` hoặc `based_on_state_hash` không còn hợp lệ → `INTENT_REJECTED_STALE`; (4) precondition theo **vàng/slot dự phóng** → `INTENT_REJECTED_PRECONDITION`; (5) rate limit → `INTENT_REJECTED_RATE_LIMIT`; (6) sắp theo `priority` giảm dần; (7) **feature gate (R-01, R-14)**: ở `SUGGEST_ONLY`, `features.allows(featureOf(intent))` sai ⇒ `ActionResult CANCELLED, detail=FEATURE_DISABLED_BY_POLICY` + event (mẫu thưa); (8) `gate.permit(intent, mode)`; (9) route: trước **mỗi** dispatch re-check STOP/`gate.permit` (STOP giữa chừng → phần còn lại `CANCELLED`, reason `stopped`); `EXECUTE` → `executor.execute` (chỉ `SimulatorAdapter`); `SUGGEST_ONLY` → `output.publish(toSuggestion(intent))` với `message_key/params` (không chuỗi tiếng Việt cứng; UI render qua `vi.json` – RV-08). Mọi `CANCELLED` được log kèm `intent_id` + `reason`.
 
 Quy tắc đặc biệt:
 - `SURRENDER` **chỉ** có trong luồng simulator (EXECUTE). Live **không** có `milestone_notice` và **không** chuyển SURRENDER thành NOTICE (OQ-09 / D-5). Replay: không execute SURRENDER (`canSurrender=false`).
@@ -253,6 +253,7 @@ Quy tắc đặc biệt:
 - `spectating=true` ⇒ không publish; phát `suggestion_clear`.
 - Gợi ý có `weak_inputs` ≠ ∅ ⇒ ghi cảnh báo, hạ `priority`, UI hiện nhãn "chưa chắc".
 - Số rejection liên tiếp ≥ `action.max_consecutive_rejections` → ném `TftError(STATE_INCONSISTENT, RECOVERABLE)` lên Session Manager.
+- **Stale mid-batch (giữ nguyên, quyết định 17/12/2026):** controller stale-check dùng một snapshot `GameState` cho cả batch; sau intent đầu `EXECUTED`, `SimulatorAdapter` so `based_on_state_hash` với state đã đổi → intent sau `REJECTED` / `"intent is stale"`. Session Manager **không** cộng streak recovery khi batch đã có `EXECUTED`/`SUGGESTED`. Intent bị loại được lên kế hoạch lại sau khoảng 2–4 tick (snapshot mới).
 
 - **Phụ thuộc**: `shared`, `config`, `app_logging`, `safety_guard`. **Không import** `simulator`, `adapters_*` (nhận qua DI bằng interface của `shared`).
 - **Config**: `action.max_intents_per_tick`, `action.min_interval_ms`, `action.max_consecutive_rejections`, `action.intent_ttl_ticks`, `action.conflict_resolution` (`priority`|`first_wins`).

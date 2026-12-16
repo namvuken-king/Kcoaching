@@ -72,6 +72,7 @@ markers = [
     "e2e: end-to-end tests",
     "safety: safety tests that block merge",
     "benchmark: performance benchmarks",
+    "soak: long-running soak / NFR sessions (not in unit+safety)",
 ]
 addopts = [
     "--strict-markers",

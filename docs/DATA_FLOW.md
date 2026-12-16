@@ -100,6 +100,11 @@ interface ActionResult {
   executed_tick?: number;
   effect?: { gold_delta?: number; state_hash_after?: string };
 }
+// Stale mid-batch (giữ nguyên 17/12/2026): snapshot state_hash cho cả batch; sau EXECUTED đầu,
+// SimulatorAdapter reject intent sau với detail "intent is stale". Không cắt batch.
+// Intent bị loại được lên kế hoạch lại sau 2–4 tick. MatchResult.rejected_intents đếm reject
+// phía adapter (stale mid-batch + precondition adapter); rate-limit controller là INTENT_REJECTED
+// riêng — probe "69 stale" thực tế gồm cả hai nguồn event, không chỉ field MatchResult.
 type AdvisorFeature =                        // R-01: nhóm tính năng Live
   | "static_reference" | "post_game_report"                       // nhóm A (tĩnh/trước trận) và B (hậu trận)
   | "augment_hint" | "shop_marks" | "item_craft" | "board_hint"   // nhóm C – schema; trên live không xây (D-5); dùng simulator
@@ -218,7 +223,7 @@ interface Event {
 | Nguồn GEP (tuỳ chọn) | `GEP_SOURCE_CONNECTED`, `GEP_SOURCE_LOST` | `adapters_gep` |
 | Tiện ích game.cfg (tiến trình riêng) | `GAME_CONFIG_CHANGED`, `GAME_CONFIG_RESTORED`, `GAME_CONFIG_REFUSED` | `game_config_tool` (ghi log vào `logs/gamecfg/`, không nằm trong phiên) |
 | Quyết định/hành động | `INTENT_CREATED` | `session_manager` (DecisionPipeline) |
-| Quyết định/hành động | `INTENT_REJECTED`, `INTENT_EXECUTED`, `INTENT_FAILED`, `SUGGESTION_PUBLISHED`, `FEATURE_DISABLED_BY_POLICY` (mẫu thưa) | `action_controller` |
+| Quyết định/hành động | `INTENT_REJECTED` (kể cả log `CANCELLED` kèm `intent_id`+`reason`), `INTENT_EXECUTED`, `INTENT_FAILED`, `SUGGESTION_PUBLISHED`, `FEATURE_DISABLED_BY_POLICY` (mẫu thưa) | `action_controller` |
 | Quyết định/hành động | `AUGMENT_OFFERED`, `AUGMENT_SELECTED`, `AUGMENT_TIMEOUT`, `POOL_EXHAUSTED` (từ `Diagnostic`) | `session_manager` |
 | Simulator (domain log, không phải lifecycle RV-02) | `POOL_EXHAUSTED` khi shop rút hết pool (`simulator/rules/shop.py`) | `simulator` — khác với `POOL_EXHAUSTED` lifecycle/Diagnostic do Session Manager phát |
 | Giám sát | `NO_VALID_STATE` (không có state hợp lệ quá `recognition.no_valid_state_seconds`), `ADVISE_LIMIT_REACHED` | `session_manager` |

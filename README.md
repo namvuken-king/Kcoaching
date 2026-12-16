@@ -2,7 +2,7 @@
 
 TFT Automation: a simulator-first coaching toolchain with a read-only live advisor.
 
-**Status:** Feature freeze (D-5/D-6). **P0–P3 are approved** (P1 `0094a9b`, P2 `134b2f62`, P3 tip `300ab35` / content `2718484`). **P4–P5 have code and are under re-review.** No meta_sync / Data Dragon / P6 until approved.
+**Status:** Feature freeze (D-5/D-6). **P0–P3 are approved** (P1 `0094a9b`, P2 `134b2f62`, P3 tip `300ab35` / content `2718484`). **P4 is conditional** (audit `fdaa9dd` HIGH/MED fixes pending re-approval). **P5 under re-review.** No meta_sync / Data Dragon / P6 until approved.
 
 ## Where things live
 
@@ -33,6 +33,13 @@ python -m ruff format --check src tests ../../tools
 python -m mypy
 lint-imports
 python -m pytest -m "unit or safety"
+```
+
+Optional DoD soak/benchmark (not in the unit+safety job; params in `tests/fixtures/p4_e0*.yaml`):
+
+```bash
+python -m pytest -m "benchmark and e2e" tests/e2e/test_e02_realtime.py -q --no-cov
+python -m pytest -m soak tests/e2e/test_e05_soak.py -q --no-cov
 ```
 
 ### `lint-imports` on Windows (WDAC)

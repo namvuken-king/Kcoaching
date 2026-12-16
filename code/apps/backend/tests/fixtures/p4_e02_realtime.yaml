@@ -1,0 +1,20 @@
+# E-02 realtime sanity params (DoD P4). Loaded by tests; not hardcoded in the test body.
+session:
+  max_matches_per_session: 1
+scenario:
+  surrender_at_stage: "2-1"
+simulator:
+  clock_mode: realtime
+  speed_multiplier: 1.0
+  tick_rate_hz: 10
+  queue_ticks: 1
+  load_ticks: 1
+  planning_seconds: 1
+  combat_seconds: 1
+  carousel_seconds: 1
+  augment_select_seconds: 1
+  action_latency_ticks: 0
+  fault_injection:
+    enabled: false
+tolerance_ratio: 0.10
+seed: 1

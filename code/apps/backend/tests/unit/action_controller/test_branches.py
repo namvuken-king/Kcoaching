@@ -26,6 +26,7 @@ from tft_automation.shared.enums import (
     ActionType,
     AdvisorFeature,
     ExecutionMode,
+    Mode,
     Phase,
     ReadingSource,
 )
@@ -38,6 +39,8 @@ pytestmark = pytest.mark.unit
 
 
 class _Ok:
+    adapter_type = Mode.SIMULATOR
+
     def execute(self, incoming: ActionIntent) -> ActionResult:
         return ActionResult(intent_id=incoming.intent_id, status="EXECUTED", executed_tick=1)
 

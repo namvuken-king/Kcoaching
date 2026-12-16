@@ -15,7 +15,17 @@ from tft_automation.session_manager.manager import SessionManager
 from tft_automation.session_manager.pipeline import DecisionPipeline
 from tft_automation.shared.contracts.protocols import ExecutableAdapter, GameSource
 from tft_automation.shared.contracts.wiring import Wiring
-from tft_automation.shared.enums import AdvisorFeature, ExecutionMode, StateMachineMode
+from tft_automation.shared.enums import (
+    AdvisorFeature,
+    ErrorClass,
+    ErrorCode,
+    ExecutionMode,
+    Level,
+    Mode,
+    StateMachineMode,
+)
+from tft_automation.shared.errors import TftError
+from tft_automation.shared.event_types import EventType
 
 
 class SimulatorRuntime:
@@ -50,6 +60,7 @@ def build_simulator_runtime(
     """
     loaded = boot.loaded
     adapter = source if source is not None else _simulator(boot, sleeper)
+    _require_simulator_source(adapter, boot)
     root = (
         results_dir
         if results_dir is not None
@@ -63,6 +74,8 @@ def build_simulator_runtime(
     chosen_controller = controller
     if chosen_controller is None:
         chosen_controller = _action_controller(boot, executor)
+    elif chosen_controller.mode is ExecutionMode.EXECUTE:
+        _require_simulator_executor(chosen_controller, boot)
     wiring = replace(boot.wiring, executor=executor)
     boot.guard.assert_startup(loaded.config, wiring)
     manager = SessionManager(
@@ -144,6 +157,51 @@ def _simulator(boot: SimulatorBoot, sleeper: Callable[[float], None] | None) -> 
         logger=boot.logger,
         sleeper=sleeper,
     )
+
+
+def _require_simulator_source(source: GameSource, boot: SimulatorBoot) -> None:
+    adapter_type = getattr(source, "adapter_type", None)
+    if adapter_type is not Mode.SIMULATOR or not hasattr(source, "execute"):
+        boot.logger.emit(
+            EventType.SAFETY_VIOLATION,
+            {
+                "guard": "execute_simulator_only",
+                "adapter_type": None if adapter_type is None else str(adapter_type),
+            },
+            level=Level.ERROR,
+        )
+        raise TftError(
+            ErrorCode.SAFETY_VIOLATION,
+            ErrorClass.FATAL,
+            {
+                "guard": "execute_simulator_only",
+                "adapter_type": None if adapter_type is None else str(adapter_type),
+            },
+            message="build_simulator_runtime only accepts a simulator source",
+        )
+
+
+def _require_simulator_executor(controller: ActionController, boot: SimulatorBoot) -> None:
+    executor = getattr(controller, "_executor", None)
+    adapter_type = None if executor is None else getattr(executor, "adapter_type", None)
+    if adapter_type is not Mode.SIMULATOR:
+        boot.logger.emit(
+            EventType.SAFETY_VIOLATION,
+            {
+                "guard": "execute_simulator_only",
+                "adapter_type": None if adapter_type is None else str(adapter_type),
+            },
+            level=Level.ERROR,
+        )
+        raise TftError(
+            ErrorCode.SAFETY_VIOLATION,
+            ErrorClass.FATAL,
+            {
+                "guard": "execute_simulator_only",
+                "adapter_type": None if adapter_type is None else str(adapter_type),
+            },
+            message="EXECUTE controller requires a simulator executor",
+        )
 
 
 def _resolve(root: Path, configured: str) -> Path:

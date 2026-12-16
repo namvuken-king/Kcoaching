@@ -3,6 +3,7 @@
 import pytest
 from tests.unit.action_controller.conftest import (
     BoomExecutor,
+    SimExecutor,
     action_config,
     buy,
     controller,
@@ -20,6 +21,9 @@ from tests.unit.action_controller.conftest import (
 )
 
 from tft_automation.advisor_output import RecordingAdvisorOutput
+from tft_automation.app_logging.logger import EventLogger
+from tft_automation.app_logging.options import LoggerOptions
+from tft_automation.app_logging.sinks import InMemorySink
 from tft_automation.safety_guard.gate import SafetyGate
 from tft_automation.safety_guard.stop_signal import StopSignal
 from tft_automation.shared.enums import (
@@ -27,10 +31,13 @@ from tft_automation.shared.enums import (
     AdvisorFeature,
     ErrorCode,
     ExecutionMode,
+    Level,
     Phase,
 )
+from tft_automation.shared.event_types import EventType
 from tft_automation.shared.models.actions import (
     ActionIntent,
+    ActionResult,
     EquipItemParams,
     PickCarouselParams,
     PickItemChoiceParams,
@@ -40,15 +47,21 @@ from tft_automation.shared.models.units import AugmentOffer, CarouselOption, Ite
 pytestmark = pytest.mark.unit
 
 
-class _Ok:
-    def __init__(self) -> None:
-        self.calls: list[str] = []
+class _Ok(SimExecutor):
+    pass
 
-    def execute(self, incoming: ActionIntent) -> object:
-        self.calls.append(incoming.intent_id)
-        from tft_automation.shared.models.actions import ActionResult
 
-        return ActionResult(intent_id=incoming.intent_id, status="EXECUTED", executed_tick=1)
+def _logger() -> tuple[EventLogger, InMemorySink]:
+    memory = InMemorySink()
+    options = LoggerOptions(
+        level=Level.DEBUG,
+        redact_keys=frozenset(),
+        payload_sample_allow=frozenset(),
+        max_payload_samples_per_match=10,
+        max_sink_failures=5,
+    )
+    log = EventLogger([memory], options, module="test", console=memory)
+    return log, memory
 
 
 def test_stop_cancels_every_intent() -> None:
@@ -202,7 +215,7 @@ def test_rate_limit_per_tick_and_same_tick_interval() -> None:
 
 
 def test_execute_failure_is_failed_and_surrender_stops_the_batch() -> None:
-    class _Fail:
+    class _Fail(SimExecutor):
         def execute(self, incoming: ActionIntent) -> object:
             from tft_automation.shared.enums import ErrorClass
             from tft_automation.shared.errors import TftError
@@ -215,10 +228,8 @@ def test_execute_failure_is_failed_and_surrender_stops_the_batch() -> None:
     assert failed[0].status == "FAILED"
     assert failed[0].error_code is ErrorCode.ADAPTER_TIMEOUT
 
-    class _Surrender:
+    class _Surrender(SimExecutor):
         def execute(self, incoming: ActionIntent) -> object:
-            from tft_automation.shared.models.actions import ActionResult
-
             return ActionResult(intent_id=incoming.intent_id, status="EXECUTED")
 
     state = game(shop=(shop(),))
@@ -232,8 +243,64 @@ def test_execute_failure_is_failed_and_surrender_stops_the_batch() -> None:
     assert results[1].detail == "surrender"
 
 
+def test_stop_mid_batch_cancels_remaining_intents() -> None:
+    signal = StopSignal()
+
+    class _StopOnFirst(SimExecutor):
+        def execute(self, incoming: ActionIntent) -> object:
+            self.calls.append(incoming.intent_id)
+            signal.set()
+            return ActionResult(intent_id=incoming.intent_id, status="EXECUTED", executed_tick=1)
+
+    state = game(shop=(shop(0), shop(1), shop(2)), gold=30, bench=(None, None, None))
+    batch = tuple(intent(state, buy(slot), seq=slot, priority=40 - slot) for slot in range(3))
+    gate = SafetyGate(signal)
+    done = _StopOnFirst()
+    ctl = controller(executor=done, gate=gate, cfg=action_config(max_intents_per_tick=5))
+    results = ctl.submit(batch, state)
+    assert results[0].status == "EXECUTED"
+    assert all(item.status == "CANCELLED" and item.detail == "stopped" for item in results[1:])
+    assert len(done.calls) == 1
+
+
+def test_non_tft_error_from_executor_becomes_failed() -> None:
+    class _Raise(SimExecutor):
+        def execute(self, incoming: ActionIntent) -> object:
+            raise RuntimeError("boom")
+
+    log, memory = _logger()
+    state = game(shop=(shop(),))
+    ctl = controller(executor=_Raise())
+    ctl._log = log.child(module="action_controller")  # type: ignore[attr-defined]
+    results = ctl.submit((intent(state, buy()),), state)
+    assert results[0].status == "FAILED"
+    assert results[0].error_code is ErrorCode.STATE_INCONSISTENT
+    assert results[0].detail == "RuntimeError"
+    failed = [event for event in memory.snapshot() if event.type is EventType.INTENT_FAILED]
+    assert failed
+    assert failed[0].payload["intent_id"] == results[0].intent_id
+
+
+def test_cancelled_results_are_logged_with_reason() -> None:
+    log, memory = _logger()
+    state = game(shop=(shop(),))
+    signal = StopSignal()
+    signal.set()
+    ctl = controller(executor=_Ok(), gate=SafetyGate(signal))
+    ctl._log = log.child(module="action_controller")  # type: ignore[attr-defined]
+    results = ctl.submit((intent(state, buy()),), state)
+    assert results[0].status == "CANCELLED"
+    logged = [
+        event
+        for event in memory.snapshot()
+        if event.type is EventType.INTENT_REJECTED and event.payload.get("status") == "CANCELLED"
+    ]
+    assert logged
+    assert logged[0].payload["intent_id"] == results[0].intent_id
+    assert logged[0].payload["reason"] == "stopped"
+
+
 def test_suggest_only_never_calls_executor_and_hides_surrender() -> None:
-    boom = BoomExecutor()
     output = RecordingAdvisorOutput()
     state = game()
     ctl = controller(
@@ -242,6 +309,9 @@ def test_suggest_only_never_calls_executor_and_hides_surrender() -> None:
         features=policy(AdvisorFeature.MILESTONE_NOTICE),
         output=output,
     )
+    # Fail-on-call spy is reachable if the SUGGEST path wrongly gains an executor.
+    boom = BoomExecutor()
+    ctl._executor = boom  # type: ignore[attr-defined]
     results = ctl.submit((intent(state, surrender(), priority=100),), state)
     assert boom.calls == 0
     assert results[0].status == "SUGGESTED"
@@ -250,7 +320,9 @@ def test_suggest_only_never_calls_executor_and_hides_surrender() -> None:
     assert "surrender" not in output.published[0].message_key
     quiet = RecordingAdvisorOutput()
     blocked = controller(ExecutionMode.SUGGEST_ONLY, features=policy(), output=quiet)
+    blocked._executor = boom  # type: ignore[attr-defined]
     hidden = blocked.submit((intent(state, surrender()),), state)
+    assert boom.calls == 0
     assert hidden[0].status == "CANCELLED"
     assert hidden[0].detail == "FEATURE_DISABLED_BY_POLICY"
     assert quiet.published == []
