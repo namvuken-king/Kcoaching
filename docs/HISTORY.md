@@ -75,9 +75,9 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 
 | Mục | Trạng thái |
 |---|---|
-| Push GitHub | Public repo đã push (dulwich khi `git.exe` bị WDAC); CI Linux xanh tại `598036f` (407 passed, cov ~92%) |
+| Push GitHub | Public repo; dulwich khi `git.exe` bị WDAC. P1 duyệt tại `0094a9b` |
 | `gh auth` / WDAC | `git.exe` / `lint-imports` native có thể bị WDAC; dùng dulwich + WSL/`ubuntu-latest` |
-| Phase tiếp theo | Đang duyệt lại P1 (có điều kiện) theo D-5/D-6; P0 đã duyệt. P6 live A/B sau khi P1 chốt + `policy_review` có ngày |
+| Phase tiếp theo | **P0, P1 đã duyệt.** P2–P5 có code, đang duyệt lại (feature freeze). P6 live A/B sau khi các phase đóng + `policy_review` có ngày |
 
 ## 2026-12-16 – D-5 / đóng OQ-11 (docs only)
 
@@ -111,6 +111,11 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Simulator readings §11.4 confidence=1.0 / weak=false; hypothesis invariants; I-01 9 bước; I-02 surrender đúng 3-5.
 - `validate.py` thêm nhánh trùng id / rỗng / round kind / economy; board A–D/1–7 ghi luật cố định MODULE_SPEC §11.4.
 - Barrier: bootstrap_simulator reject live + replay; docstring boot thật vs controller tay.
-- Gate: xem báo cáo P1 (ruff/mypy/pytest); chờ xác nhận “P1 đã duyệt”.
+
+## 2026-12-16 – P1 đã duyệt + đối chiếu P2 (docs only)
+
+- **P1 đã duyệt** (commit `0094a9b`). Kiểm tra độc lập Linux: ruff/format/mypy PASS, lint-imports 8/8, unit+safety 398 passed, full 412 passed/1 skipped, cov 92.66%.
+- **P0, P1 đã duyệt**; P2–P5 có code, đang duyệt lại. Feature freeze giữ.
+- Đối chiếu P2 (không sửa code): ROADMAP §P2 DoD phần lớn Đạt; test yếu ở transition tự tham chiếu RULES, atomic/idempotent overclaim, thiếu spy RV-02 / OpenAPI / F-22 / RoundMilestone SM. Chi tiết `AUDIT_P1_P5.md`.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.
