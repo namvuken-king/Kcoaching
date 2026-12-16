@@ -2,7 +2,7 @@
 
 Audit sau khi đóng băng tính năng (D-5/D-6 docs + V-20). Mục tiêu: ghi lệch so với docs, stub, rủi ro an toàn, và việc cần làm trước P6 / meta_sync. **Không** mở tính năng mới ngoài phạm vi duyệt có điều kiện.
 
-Commit tham chiếu: P1 duyệt `0094a9b`; audit docs `2761f1e`; P2 conditional fix (commit sau).
+Commit tham chiếu: P1 duyệt `0094a9b`; audit docs `2761f1e`; P2 conditional fix `44a65772`.
 
 ## 1. Tóm tắt
 
