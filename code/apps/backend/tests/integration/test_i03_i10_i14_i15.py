@@ -5,8 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests.fakes.adapter import FakeExecutableAdapter
-from tests.fakes.harness import manager_for
 from tests.support import CODE_ROOT, CONFIG_DIR, load
 
 from tft_automation.app_logging.sinks import InMemorySink
@@ -20,7 +18,7 @@ from tft_automation.game_state_recognition.labels import read_labels
 from tft_automation.game_state_recognition.recognizer import GameStateRecognizer
 from tft_automation.shared.contracts.observation import Frame, StateObservation
 from tft_automation.shared.contracts.wiring import StartSessionRequest
-from tft_automation.shared.enums import Mode, Phase, SessionEndReason, StateMachineMode
+from tft_automation.shared.enums import Mode, SessionEndReason
 from tft_automation.shared.raster import load_image
 
 pytestmark = pytest.mark.integration
@@ -57,7 +55,14 @@ def test_i03_recognition_matches_labels_within_threshold() -> None:
 
 
 def test_i10_drive_vs_observe_control_surface(tmp_path: Path) -> None:
-    """Drive runs start_match; observe must not call execute/start_match."""
+    """Drive runs start_match; observe replay session suggests without execute (M3)."""
+    from types import MethodType
+
+    from tests.unit.action_controller.conftest import BoomExecutor
+
+    from tft_automation.advisor_output import RecordingAdvisorOutput
+    from tft_automation.shared.enums import ExecutionMode, StateMachineMode
+
     sink = InMemorySink()
     ready = bootstrap_simulator(
         "test",
@@ -82,36 +87,47 @@ def test_i10_drive_vs_observe_control_surface(tmp_path: Path) -> None:
     ]
     assert "PLANNING" in drive_states
 
-    fake = FakeExecutableAdapter()
-    calls = {"start": 0, "execute": 0}
-    real_start = fake.start_match
-    real_exec = fake.execute
-
-    def start_match(seed: int) -> object:
-        calls["start"] += 1
-        return real_start(seed)
-
-    def execute(intent: object) -> object:
-        calls["execute"] += 1
-        return real_exec(intent)
-
-    fake.start_match = start_match  # type: ignore[method-assign]
-    fake.execute = execute  # type: ignore[method-assign]
-    manager, _src, obs_sink = manager_for(
-        tmp_path / "obs",
-        source=fake,
-        mode=StateMachineMode.OBSERVE,
+    if not (_DATASET / "labels.jsonl").is_file():
+        pytest.skip("mini dataset is built by tools/build_mini_frames.py")
+    obs_sink = InMemorySink()
+    boom = BoomExecutor()
+    boot = bootstrap_replay(
+        "test",
+        config_dir=CONFIG_DIR,
         overrides={
-            "session.max_matches_per_session": 1,
+            "adapter.type": "replay",
+            "replay.dataset_dir": str(_DATASET),
+            "replay.playback": "labeled_state",
+            "replay.speed": 100.0,
             "logging.dir": str(tmp_path / "obs_logs"),
+            "logging.console": False,
+            "session.max_matches_per_session": 20,
+            "action.min_interval_ms": 0,
+            "recovery.backoff_ms": 0,
         },
+        sinks=[obs_sink],
     )
-    fake.signals.extend(["MATCH_FOUND", "MATCH_LOADED"])
-    fake.phase = Phase.PLANNING
-    # Observe session: open path may not finish a match; assert no control calls.
-    assert manager.machine.mode is StateMachineMode.OBSERVE
-    assert calls["start"] == 0
-    assert calls["execute"] == 0
+    runtime = build_replay_runtime(boot, results_dir=tmp_path / "obs", sleeper=None)
+    assert runtime.manager.machine.mode is StateMachineMode.OBSERVE
+    assert runtime.wiring.action_mode is ExecutionMode.SUGGEST_ONLY
+    recorder = RecordingAdvisorOutput()
+    loop_controller = runtime.manager._loop._controller  # type: ignore[attr-defined]
+    loop_controller._output = recorder  # type: ignore[attr-defined]
+    loop_controller._executor = boom  # type: ignore[attr-defined]
+
+    def _boom_execute(self: object, incoming: object) -> None:
+        del self
+        boom.calls += 1
+        raise AssertionError(getattr(incoming, "intent_id", incoming))
+
+    runtime.adapter.execute = MethodType(_boom_execute, runtime.adapter)  # type: ignore[method-assign]
+    record = runtime.manager.start(StartSessionRequest())
+    assert record.session_end_reason is SessionEndReason.COMPLETED
+    assert boom.calls == 0
+    suggestions = [
+        event for event in obs_sink.snapshot() if event.type.value == "SUGGESTION_PUBLISHED"
+    ] or list(recorder.published)
+    assert suggestions, "observe session must publish ≥1 suggestion so execute=0 is meaningful"
     assert "EXECUTED" not in {
         event.payload.get("status") for event in obs_sink.snapshot() if event.payload
     }

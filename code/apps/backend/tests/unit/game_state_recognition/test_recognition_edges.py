@@ -63,16 +63,24 @@ def test_assemble_covers_board_cells_and_bad_numbers() -> None:
     assert state.shop[0] is not None and state.shop[0].cost == 0
 
 
-def test_mini_dataset_writes_forty_frames(tmp_path: Path) -> None:
+def test_mini_dataset_writes_confirm_repeats(tmp_path: Path) -> None:
     loaded = load("test")
+    repeats = int(loaded.config.recognition.confirm_frames)
     layout = load_layout(CODE_ROOT / loaded.config.recognition.layout_profile)
     templates_dir = tmp_path / "templates"
     sync_templates(mini_catalog(), templates_dir, layout)
-    dest = write_mini_dataset(tmp_path / "set", layout, load_templates(templates_dir))
+    dest = write_mini_dataset(
+        tmp_path / "set",
+        layout,
+        load_templates(templates_dir),
+        confirm_repeats=repeats,
+    )
     frames = list(dest.glob("mini_*.png"))
-    assert len(frames) == 40
+    assert len(frames) == 40 * repeats
     assert (dest / "labels.jsonl").is_file()
-    assert "synthetic" in (dest / "meta.json").read_text(encoding="utf-8")
+    meta = (dest / "meta.json").read_text(encoding="utf-8")
+    assert "synthetic" in meta
+    assert f'"confirm_repeats": {repeats}' in meta
 
 
 def test_worker_without_onnxruntime_stays_unused(tmp_path: Path) -> None:

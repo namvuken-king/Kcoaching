@@ -246,8 +246,8 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 | I-15 spectating / started_mid_match (replay) | **Đạt** (spectating) | `test_i03_i10_i14_i15.py` | started_mid_match e2e vẫn mỏng |
 | F-06 augment unreadable → NOOP | **Đạt** | `test_augments.py:64`; `test_readers.py:330-331` | |
 | F-14 clip hỏng → skip + CLIP_UNREADABLE | **Đạt** | `adapter.py`; `test_replay.py` | Video = stub skip |
-| F-22 `NO_VALID_STATE` watchdog | **Đạt** (S/R) | `watchdog.py`; `loop.py`/`steps.py`; `test_p5_replay_session.py` | Live ẩn gợi ý = P6 |
-| Session replay hết dataset | **Đạt** | `dataset_exhausted` → `COMPLETED`/`CLIP_END` | frames mini: matches=0 nếu phase chưa confirm |
+| F-22 `NO_VALID_STATE` watchdog | **Đạt** (S/R) | `watchdog.py` reset sau fire; không đếm QUEUEING/LOADING; `test_watchdog.py`; `test_p5_replay_session.py` | Live ẩn gợi ý = P6 |
+| Session replay hết dataset | **Đạt** | `dataset_exhausted` → `COMPLETED`/`CLIP_END` | **Nguyên nhân frames=0 trận trước đây = H1** (skip trả `_last_raw` của frame khác → kẹt LOADING), không phải “mỗi frame đổi phase”. Sau sửa: per-sig raw cache + fixture `confirm_repeats` |
 | Video replay | **Chưa** — **ĐỀ XUẤT – CHỜ XÁC NHẬN** | `adapter.py` `video_stub` | Ngoài phạm vi P5 |
 | OCR engine đọc chữ | **Chưa** | HISTORY + config `ocr_engine` giữ nhưng chưa đọc | |
 | `meta_sync` aggregator trước P6 (D-6) | **Chưa** (đúng freeze) | ROADMAP; không package code | Ngoài P5 feature freeze |
@@ -279,11 +279,21 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 2. F-22 `NoValidStateWatchdog` trên observe/`_advance`.
 3–8. Stale-by-tick replay; I-04 session; I-03 vs labels; I-10/14/15; V-20 replay; smoother confirm đầu + hold weak.
 
+### 12.4b Vòng sửa có điều kiện #2 (tip sau `f364b297`)
+
+1. **H1:** skip chỉ khi chữ ký trùng frame liền trước (adjacent-only; thumbnail 16×16 dễ đụng độ); docs DATA_FLOW / MODULE_SPEC.
+2. **M1:** session frames assert play phase + phase match ≥ `quality.accuracy.gold_hp_level`; fixture mini = 40 logical × `confirm_frames` repeats (80 PNG).
+3. **M2:** F-22 `reset()` sau fire; `watchdog_applies` chỉ in-game (không QUEUEING/LOADING).
+4. **M3:** I-10 observe = `build_replay_runtime` + `start` + executor spy + ≥1 suggestion.
+5. **M4:** CI job `integration` (`-m integration`, không e2e/benchmark/soak).
+6. **L6–L8:** unit `compare_state`; skip tăng tick; `pytest-timeout` trong pyproject (`timeout=120`).
+7. **L9:** AUDIT:250 nguyên nhân frames=0 = H1 (không “mỗi frame đổi phase”).
+
 ### 12.5 Nợ P5 (còn lại — không sửa thêm trong vòng này)
 
 | Mục | Ghi chú |
 |---|---|
-| Dataset ≥500 frame thật | Chờ dữ liệu tự thu; mini = 40 synthetic |
+| Dataset ≥500 frame thật | Chờ dữ liệu tự thu; mini = 40 logical × confirm_repeats synthetic |
 | OCR / templates thật (OQ-06) | Hash synthetic; OCR engine chưa đọc chữ |
 | ONNX bước 2 + InferenceWorker thật | Chờ model tự train; không CoachingTFT |
 | NFR-05/B-03 | `gap_plan` trong evaluator + baseline; kế hoạch thu/nhãn/metric/ngưỡng |

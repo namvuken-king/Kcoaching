@@ -112,7 +112,7 @@ Không dùng một detector lớn cho toàn màn hình. **Không dùng lại mod
 
 - **LayoutProfile (R-03)**: rect lưu ở **nền chuẩn 1080p**, nhân `height/1080`, neo tâm ngang (thẻ lõi ±0.37·H quanh tâm); DPI-aware; hỗ trợ windowed/borderless/multi-monitor (client rect lấy từ `window_locator`, không tự gọi API cửa sổ); **anchor học được** từ lần detect đầu (lưu `data/anchors/`) với fallback về mặc định; file YAML, không hardcode.
 - **ScanScheduler (R-04)**: nhận `phase` + `round_schedule` ⇒ `ScanPlan` (vùng, detector, cadence). Mặc định *ĐỀ XUẤT*: thẻ lõi ~250–300 ms **chỉ trong round chọn lõi**; khay đồ ~500 ms; xác nhận 75–150 ms; giãn 1 s khi xong. Hồ sơ `low` tự bật khi trung vị suy luận > ngưỡng (`recognition.perf.auto_low_*`) → event `PERF_PROFILE_CHANGED`. Mọi số là config, không phải hằng.
-- **FrameSignature/ThumbnailCache (R-04)**: bỏ qua frame/vùng trùng; cache phân loại theo thumbnail.
+- **FrameSignature/ThumbnailCache (R-04)**: bỏ qua frame/vùng trùng; cache phân loại theo thumbnail. **P5 H1:** skip chỉ khi chữ ký trùng frame liền trước (adjacent-only); không tái sử dụng raw của frame không liền kề.
 - **InferenceWorker (R-11)**: model chạy ở **tiến trình tách riêng** (ONNX Runtime, CPU mặc định, GPU tuỳ chọn có fallback) với timeout + watchdog; treo/văng ⇒ `INFERENCE_WORKER_RESTARTED`, fallback CPU, tối đa `recognition.inference.max_restarts`; giải phóng tài nguyên khi rảnh.
 - **ModelContractChecker (R-05)**: lúc nạp model kiểm `model_contract.json`: số kênh output = 4 + số lớp, danh sách lớp ⊆ catalog của `tft_set` hiện tại; lệch ⇒ `MODEL_CONTRACT_MISMATCH` (FATAL, không chạy). Lớp ngoài catalog ("old-season") ⇒ trường weak.
 

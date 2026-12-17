@@ -292,7 +292,7 @@ flowchart LR
 ```
 
 - `ScanPlan` (từ `ScanScheduler`): danh sách `RegionId` cần chụp + detector cần chạy + hạn chạy kế tiếp, suy từ `phase` hiện tại và `round_schedule` của catalog (R-04, R-06). Adapter chỉ chụp **vùng cần** (`mss` region), không chụp full-frame mặc định.
-- `frame_signature`: băm khung/vùng; trùng ⇒ bỏ qua suy luận (R-04).
+- `frame_signature`: băm khung/vùng; trùng ⇒ bỏ qua suy luận (R-04). **P5 H1 (chọn adjacent-only):** `ThumbnailCache.seen` chỉ khi chữ ký trùng frame *liền trước*. Thumbnail 16×16 có thể trùng giữa frame khác nhau nên không cache raw theo mọi chữ ký đã gặp (sẽ trả raw frame khác). Giữ `thumbnail_cache` bật.
 - Chọn module theo phase (ở S, R: mọi module; ở L: chỉ module của feature đang bật — bootstrap truyền `enabledFeatures`): `AUGMENT_SELECT → AugmentSelection`; `PLANNING, CAROUSEL → ItemManagement, ResourceManagement` (kể cả `PICK_CAROUSEL`, `PICK_ITEM_CHOICE` trong ItemManagement); `COMBAT → không có quyết định` (trừ `SURRENDER` nếu có hiệu lực ở simulator).
 - **Chuyển trạng thái do `SessionManager` sở hữu duy nhất (RV-02):** `ActionResult(SURRENDER)` quay về `SessionManager`, nơi dispatch `SURRENDER_TRIGGERED` → `GAME_OVER` và phát `STATE_TRANSITION`.
 

@@ -30,7 +30,13 @@ def main() -> int:
     sync_templates(catalog, templates_dir, layout)
     templates = load_templates(templates_dir)
     dataset = _ROOT / "datasets" / "replay" / "fixture_mini_frames"
-    write_mini_dataset(dataset, layout, templates)
+    # Repeat each logical label confirm_frames times so StateSmoother can settle (P5 M1).
+    write_mini_dataset(
+        dataset,
+        layout,
+        templates,
+        confirm_repeats=int(loaded.config.recognition.confirm_frames),
+    )
     contract = {
         "schema_version": 2,
         "tft_set": catalog.tft_set,

@@ -24,6 +24,7 @@ dev = [
     "mypy>=1.13",
     "pytest>=8",
     "pytest-cov>=5",
+    "pytest-timeout>=2.3",
     "ruff>=0.8",
 ]
 hotkey = [
@@ -66,6 +67,9 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Session replay must FAIL (not hang) if the dataset is never exhausted (P5 L8).
+timeout = 120
+timeout_method = "thread"
 markers = [
     "unit: unit tests",
     "integration: integration tests",

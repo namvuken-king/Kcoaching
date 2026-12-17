@@ -1,6 +1,11 @@
 """Synthetic mini replay set. Dozens of frames, not the 500-frame NFR corpus.
 
 TODO(OQ-06): replace this set with real self-labeled frames before claiming NFR-05.
+
+Each logical label is written ``confirm_repeats`` times (caller passes
+``recognition.confirm_frames``) so StateSmoother can settle without lowering
+thresholds. Consecutive duplicates share a frame_signature and exercise the
+per-signature raw cache (P5 H1).
 """
 
 import json
@@ -23,37 +28,47 @@ _PHASES = (
     Phase.LOADING,
 )
 _STAGES = ("1-1", "1-2", "1-3", "1-4", "2-1", "2-2", "2-4", "3-2", "3-3", "3-5")
-_COUNT = 40
+_LOGICAL = 40
 
 
 def write_mini_dataset(
     dest: Path,
     layout: LayoutProfile,
     templates: dict[str, Any],
+    *,
+    confirm_repeats: int = 2,
 ) -> Path:
     """Write PNGs, ``labels.jsonl``, and ``meta.json``. Returns the dataset directory."""
+    if confirm_repeats < 1:
+        raise ValueError("confirm_repeats must be >= 1")
     dest.mkdir(parents=True, exist_ok=True)
     lines: list[str] = []
-    for index in range(_COUNT):
-        frame_id = f"mini_{index:03d}"
-        state = _state(index)
+    out_index = 0
+    for logical in range(_LOGICAL):
+        state = _state(logical)
         values = _paint_values(state)
         image = render_frame(layout, templates, values)
-        image.save(dest / f"{frame_id}.png")
-        record = LabelRecord(
-            frame_id=frame_id,
-            labeled_state=state,
-            notes="synthetic mini frame TODO(OQ-06)",
-            split="train" if index < 16 else "test",
-        )
-        lines.append(record.model_dump_json())
+        for _rep in range(confirm_repeats):
+            frame_id = f"mini_{out_index:03d}"
+            image.save(dest / f"{frame_id}.png")
+            record = LabelRecord(
+                frame_id=frame_id,
+                labeled_state=state,
+                notes="synthetic mini frame TODO(OQ-06)",
+                split="train" if logical < 16 else "test",
+            )
+            lines.append(record.model_dump_json())
+            out_index += 1
     (dest / "labels.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     meta = {
         "kind": "synthetic",
         "frame_interval_ms": 0,
-        "frames": _COUNT,
+        "frames": out_index,
+        "logical_frames": _LOGICAL,
+        "confirm_repeats": confirm_repeats,
         "resolution": f"{layout.normalized_width}x{layout.normalized_height}",
         "todo": "OQ-06",
+        "note": "Repeats match recognition.confirm_frames so smoother can settle (P5 M1).",
     }
     (dest / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return dest

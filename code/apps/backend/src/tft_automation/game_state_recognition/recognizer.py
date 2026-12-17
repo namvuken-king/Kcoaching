@@ -89,6 +89,7 @@ class GameStateRecognizer:
             enabled=recognition.scan.use_frame_signature and recognition.scan.thumbnail_cache
         )
         self._last: RecognitionOutput | None = None
+        # Adjacent-only skip: _last_raw is safe iff signature == cache.last (H1).
         self._last_raw: dict[str, RawRead] | None = None
         self._tick = 0
 
@@ -109,13 +110,8 @@ class GameStateRecognizer:
         if pixels is None:
             return self._finish(frame, _blank(names), prev, started, skipped=False)
         signature = frame_signature(pixels)
-        if (
-            prev is not None
-            and self._last is not None
-            and self._last_raw is not None
-            and self._cache.seen(signature)
-        ):
-            # Skip NCC/ONNX but still feed smoother so confirm_frames can settle.
+        if prev is not None and self._last_raw is not None and self._cache.seen(signature):
+            # Adjacent duplicate only — re-feed the raw from that same prior frame.
             return self._finish(frame, self._last_raw, prev, started, skipped=True)
         self.worker.infer({"frame_id": frame.frame_id})
         raw = read_regions(
@@ -127,8 +123,8 @@ class GameStateRecognizer:
             min_confidence=self._config.recognition.min_field_confidence,
             min_margin=self._config.recognition.min_margin,
         )
-        self._cache.remember(signature)
         self._last_raw = raw
+        self._cache.remember(signature)
         return self._finish(frame, raw, prev, started, skipped=False)
 
     def _finish(
@@ -181,7 +177,12 @@ class GameStateRecognizer:
         if skipped:
             self._emit(
                 EventType.RECOGNITION_RESULT,
-                {"skipped": True, "tick": state.tick, "frame_id": frame.frame_id},
+                {
+                    "skipped": True,
+                    "tick": state.tick,
+                    "frame_id": frame.frame_id,
+                    "adjacent_skip": True,
+                },
             )
         return output
 

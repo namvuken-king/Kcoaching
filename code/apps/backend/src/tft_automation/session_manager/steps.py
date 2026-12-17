@@ -17,7 +17,7 @@ from tft_automation.session_manager.transitions import (
     RESULT_BUILT,
     SURRENDER_ALLOWED,
 )
-from tft_automation.session_manager.watchdog import is_valid_state
+from tft_automation.session_manager.watchdog import is_valid_state, watchdog_applies
 from tft_automation.shared.contracts.protocols import ExecutableAdapter
 from tft_automation.shared.enums import (
     ErrorClass,
@@ -314,6 +314,8 @@ class StepOps(DatasetEndOps):
         self._phase_elapsed += step
         self._stable_for += step
         self._virtual += step
+        if not watchdog_applies(self.machine.state):
+            return
         self._valid_watchdog.advance(step, valid=is_valid_state(self._last_state))
 
     def _timed_out(self, limit: float) -> bool:

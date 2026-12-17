@@ -188,4 +188,15 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - **Docs:** AUDIT §12.5 Nợ P5; NFR-05 gap_plan thật; video replay OOS **ĐỀ XUẤT – CHỜ XÁC NHẬN**.
 - Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **532** (23 deselected: e2e/benchmark/soak/integration); full (unit|safety|integration|e2e|benchmark) **553** / 2 skipped (I-14 milestones Nợ P5; +1); cov **92.99%**.
 
+## 2026-12-17 – P5 CHƯA DUYỆT → vòng sửa #2 (sau `f364b297`)
+
+- **H1:** skip signature chỉ adjacent (không trả raw frame khác khi đụng độ 16×16); giữ `thumbnail_cache`.
+- **M1:** frames session: play phase + phase accuracy; fixture `confirm_repeats=confirm_frames` (không hạ ngưỡng).
+- **M2:** F-22 reset sau fire; không đếm QUEUEING/LOADING.
+- **M3:** I-10 observe session thật + spy + ≥1 suggestion.
+- **M4:** CI job `integration`.
+- **L6–L9:** compare_state / skip-tick / pytest-timeout / AUDIT:250 (H1).
+- Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **542** (24 deselected: e2e/benchmark/soak/integration); integration **15** / 1 skipped (I-14); full (unit|safety|integration|e2e|benchmark) **564** / 2 skipped; cov **93.08%**.
+- Session probe: frames COMPLETED matches=1 recovery=0 ~2.6s phase_match=1.0; labeled_state COMPLETED matches=1 recovery=0 ~0.8s.
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.
