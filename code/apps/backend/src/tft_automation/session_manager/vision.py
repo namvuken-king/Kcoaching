@@ -43,7 +43,7 @@ def read_state(
     recognizer: _Recognizer | None,
     prev: GameState | None,
 ) -> GameState:
-    """Use a state observation as-is. A frame needs a recognizer."""
+    """Use a state observation as-is. A frame needs a recognizer (F-22 path)."""
     observed = source.observe(plan)
     if observed.kind == "state":
         return observed.state
@@ -51,7 +51,7 @@ def read_state(
         raise TftError(
             ErrorCode.NO_VALID_STATE,
             ErrorClass.RECOVERABLE,
-            {"kind": observed.kind},
+            {"kind": observed.kind, "reason": "missing_recognizer"},
             message="frame observation requires a recognizer",
         )
     return recognizer.recognize(observed.frame, prev, plan).state

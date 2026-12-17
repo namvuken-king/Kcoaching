@@ -10,6 +10,7 @@ from tft_automation.config.schema_app import AppConfig
 from tft_automation.reporting.repository import ResultRepository
 from tft_automation.safety_guard.guard import SafetyGuard
 from tft_automation.session_manager.faults import FaultOps
+from tft_automation.session_manager.loop_util import scenario_id, unexpected
 from tft_automation.session_manager.notes import LiveFlags, note_observation
 from tft_automation.session_manager.pipeline import DecisionPipeline
 from tft_automation.session_manager.recovery import RecoveryCoordinator
@@ -22,6 +23,7 @@ from tft_automation.session_manager.transitions import (
     STARTUP_OK,
 )
 from tft_automation.session_manager.vision import _Recognizer, _Scheduler, build_plan, read_state
+from tft_automation.session_manager.watchdog import NoValidStateWatchdog, is_valid_state
 from tft_automation.shared.contracts.protocols import GameSource
 from tft_automation.shared.contracts.wiring import AdapterContext, StartSessionRequest
 from tft_automation.shared.enums import (
@@ -121,6 +123,9 @@ class SessionLoop(StepOps, FaultOps):
         self.machine.resume_state = None
         self.flags = LiveFlags()
         self._recovery = RecoveryCoordinator(self._config.recovery, self._guard.stop)
+        self._valid_watchdog = NoValidStateWatchdog(
+            float(self._config.recognition.no_valid_state_seconds)
+        )
         self._logger = self._base_logger
 
     @property
@@ -227,7 +232,7 @@ class SessionLoop(StepOps, FaultOps):
         except TftError as exc:
             self._fail_init(exc)
         except Exception as exc:
-            self._fail_init(_unexpected(exc))
+            self._fail_init(unexpected(exc))
 
     def _pump(self) -> None:
         steps = 0
@@ -300,6 +305,8 @@ class SessionLoop(StepOps, FaultOps):
         state = read_state(self._source, plan, self._recognizer, self._last_state)
         note_observation(self.flags, state, self.machine.mode)
         self._last_state = state
+        if is_valid_state(state):
+            self._valid_watchdog.note_valid()
         return state
 
     def _emit_transition(self, event: SmEvent, previous: SessionState, nxt: SessionState) -> None:
@@ -325,7 +332,7 @@ class SessionLoop(StepOps, FaultOps):
             policy_profile=self._config.policy.profile,
             enabled_features=self._features,
             config_hash=self._config_hash,
-            scenario_id=_scenario_id(self._config.scenario.path),
+            scenario_id=scenario_id(self._config.scenario.path),
             tft_set=tft_set,
             max_matches=None if live else self._config.session.max_matches_per_session,
             advise_limit=self._config.live.max_matches_advised if live else None,
@@ -383,17 +390,3 @@ class SessionLoop(StepOps, FaultOps):
                     {"reason_code": "subscriber_failed"},
                     level=Level.WARN,
                 )
-
-
-def _scenario_id(path: str) -> str:
-    name = path.replace("\\", "/").rstrip("/").split("/")[-1]
-    return name.rsplit(".", 1)[0] if "." in name else (name or "default")
-
-
-def _unexpected(exc: Exception) -> TftError:
-    return TftError(
-        ErrorCode.SAFETY_VIOLATION,
-        ErrorClass.FATAL,
-        {"unexpected": type(exc).__name__},
-        message=str(exc),
-    )

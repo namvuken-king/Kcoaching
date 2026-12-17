@@ -1,4 +1,4 @@
-"""I-03: replay frames become a schema-valid GameState. SUGGEST_ONLY wiring has no executor."""
+"""I-03: replay frames become a schema-valid GameState matching labels within threshold."""
 
 from pathlib import Path
 
@@ -7,11 +7,14 @@ from tests.support import CODE_ROOT, load
 
 from tft_automation.bootstrap.replay import bootstrap_replay, build_replay_runtime
 from tft_automation.data_catalog.loader import load_catalog
+from tft_automation.game_state_recognition.benchmark import _confirm
+from tft_automation.game_state_recognition.evaluator import compare_state
 from tft_automation.game_state_recognition.labels import read_labels
 from tft_automation.game_state_recognition.recognizer import GameStateRecognizer
 from tft_automation.shared.contracts.observation import Frame
 from tft_automation.shared.enums import ExecutionMode, Mode, StateMachineMode
 from tft_automation.shared.models.game_state import GameState
+from tft_automation.shared.raster import load_image
 
 pytestmark = pytest.mark.integration
 
@@ -26,11 +29,11 @@ def test_i03_replay_frame_matches_schema() -> None:
     recognizer = GameStateRecognizer(loaded.config, catalog, loaded.code_root, source=Mode.REPLAY)
     record = read_labels(_DATASET / "labels.jsonl")[0]
     image = _DATASET / f"{record.frame_id}.png"
-    from tft_automation.shared.raster import load_image
-
     with load_image(image) as handle:
         width, height = handle.size
-    output = recognizer.recognize(
+    need = max(1, int(loaded.config.recognition.confirm_frames))
+    output = _confirm(
+        recognizer,
         Frame(
             frame_id=record.frame_id,
             ts="2026-01-01T00:00:00+00:00",
@@ -38,12 +41,15 @@ def test_i03_replay_frame_matches_schema() -> None:
             height=height,
             data_ref=str(image),
         ),
-        None,
-        None,
+        need,
     )
     parsed = GameState.model_validate(output.state.model_dump())
     assert parsed.schema_version == 2
     assert parsed.source is Mode.REPLAY
+    scores = compare_state(output.state, record.labeled_state)
+    targets = loaded.config.quality.accuracy
+    assert scores["phase"] >= float(targets.gold_hp_level)
+    assert scores["gold_hp_level"] >= float(targets.gold_hp_level)
 
 
 def test_replay_bootstrap_is_suggest_only(tmp_path: Path) -> None:

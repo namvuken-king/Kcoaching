@@ -5,7 +5,7 @@ from tft_automation.shared.models.readings import FieldReading
 
 
 class StateSmoother:
-    """The first strong value is published. A later change waits for N agreements."""
+    """Every published strong value needs N consecutive agreeing frames (GAMEPLAY §3)."""
 
     def __init__(self, confirm_frames: int, confirm_frames_core: int) -> None:
         self._confirm = confirm_frames
@@ -32,12 +32,20 @@ class StateSmoother:
                 return reading
             return _hold(reading, held)
         if key not in self._confirmed:
-            self._confirmed[key] = reading.value
-            self._pending.pop(key, None)
-            return reading
+            return self._pending_confirm(key, reading, need)
         if reading.value == self._confirmed[key]:
             self._pending.pop(key, None)
             return reading
+        return self._pending_confirm(key, reading, need, hold=self._confirmed[key])
+
+    def _pending_confirm(
+        self,
+        key: str,
+        reading: FieldReading,
+        need: int,
+        *,
+        hold: object | None = None,
+    ) -> FieldReading:
         pending, count = self._pending.get(key, (reading.value, 0))
         count = count + 1 if pending == reading.value else 1
         pending = reading.value
@@ -46,17 +54,20 @@ class StateSmoother:
             self._pending.pop(key, None)
             return reading
         self._pending[key] = (pending, count)
-        return _hold(reading, self._confirmed[key])
+        if hold is not None:
+            return _hold(reading, hold)
+        return reading.model_copy(update={"weak": True})
 
 
 def _hold(reading: FieldReading, value: object) -> FieldReading:
+    """Keep the prior confirmed value, marked weak so callers do not treat it as fresh."""
     source = reading.source if reading.source is not None else ReadingSource.VISION
     return FieldReading(
         value=value,
         confidence=reading.confidence,
         second_best=reading.value,
         margin=reading.margin,
-        weak=False,
+        weak=True,
         derived=reading.derived,
         source=source,
     )

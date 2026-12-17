@@ -2,22 +2,24 @@
 
 from typing import cast
 
-from tft_automation.session_manager.fields import LoopFields
+from tft_automation.session_manager.dataset_end import DatasetEndOps
 from tft_automation.session_manager.results import incomplete_match
+from tft_automation.session_manager.step_util import pull_result, surrender_executed, tick_source
 from tft_automation.session_manager.sync import phase_state, sync_path
 from tft_automation.session_manager.transitions import (
     ADVISE_LIMIT,
     ATTEMPTS_EXCEEDED,
     ATTEMPTS_OK,
+    DATASET_EXHAUSTED,
     LIMIT_REACHED,
     MATCH_OVER,
     MATCHES_REMAINING,
     RESULT_BUILT,
     SURRENDER_ALLOWED,
 )
-from tft_automation.shared.contracts.protocols import ExecutableAdapter, GameSource
+from tft_automation.session_manager.watchdog import is_valid_state
+from tft_automation.shared.contracts.protocols import ExecutableAdapter
 from tft_automation.shared.enums import (
-    ActionType,
     ErrorClass,
     ErrorCode,
     Level,
@@ -32,7 +34,7 @@ from tft_automation.shared.enums import (
 )
 from tft_automation.shared.errors import TftError
 from tft_automation.shared.event_types import EventType
-from tft_automation.shared.models.actions import ActionIntent, ActionResult
+from tft_automation.shared.models.actions import ActionResult
 from tft_automation.shared.models.game_state import GameState
 from tft_automation.shared.models.results import MatchResult
 
@@ -45,7 +47,7 @@ _IN_GAME = {
 _PLAY_PHASES = {Phase.PLANNING, Phase.AUGMENT_SELECT, Phase.COMBAT, Phase.CAROUSEL}
 
 
-class StepOps(LoopFields):
+class StepOps(DatasetEndOps):
     """Dispatch phase events through the §5.1 transition table."""
 
     def _step_body(self) -> None:
@@ -64,6 +66,8 @@ class StepOps(LoopFields):
             self._step_recover()
 
     def _step_queue(self) -> None:
+        if self._end_on_dataset():
+            return
         if (
             self.machine.mode is StateMachineMode.DRIVE
             and not self._match_open
@@ -79,6 +83,8 @@ class StepOps(LoopFields):
         self._wait_tick()
 
     def _step_load(self) -> None:
+        if self._end_on_dataset():
+            return
         if self._consume("MATCH_LOADED") or self._seen_phase(*_PLAY_PHASES):
             self._dispatch(SmEvent.MATCH_LOADED, {})
             return
@@ -90,6 +96,8 @@ class StepOps(LoopFields):
     def _step_play(self) -> None:
         if self._consume("MATCH_ENDED"):
             self._note_match_ended("lifecycle")
+            if self._config.adapter.type is Mode.REPLAY:
+                self._pending = self._fallback_result(MatchEndReason.CLIP_END)
             self._dispatch(SmEvent.MATCH_ENDED, {MATCH_OVER: True})
             return
         state = self._observe()
@@ -118,7 +126,7 @@ class StepOps(LoopFields):
                 return
 
     def _step_game_over(self) -> None:
-        pulled = _pull_result(self._source)
+        pulled = pull_result(self._source)
         if pulled is None:
             self._pending = self._fallback_result(MatchEndReason.ELIMINATED)
         else:
@@ -152,6 +160,16 @@ class StepOps(LoopFields):
             self._emit(EventType.ADVISE_LIMIT_REACHED, {"advised_matches": self._advised})
         elif guards.get(LIMIT_REACHED, False):
             self._end_reason = SessionEndReason.LIMIT_REACHED
+        elif guards.get(DATASET_EXHAUSTED, False):
+            self._end_reason = SessionEndReason.COMPLETED
+            self._emit(
+                EventType.MATCH_ENDED,
+                {
+                    "match_id": stamped.match_id,
+                    "reason": "dataset_exhausted",
+                    "match_end_reason": MatchEndReason.CLIP_END.value,
+                },
+            )
         self._match_open = False
         self._match_recoveries = 0
         self._errors = 0
@@ -205,7 +223,7 @@ class StepOps(LoopFields):
         self._note_scenario_milestones(state)
         results = self._controller.submit(decision.intents, state)
         self._count_rejections(results)
-        if _surrender_executed(decision.intents, results):
+        if surrender_executed(decision.intents, results):
             stage = None if state.stage is None else state.stage.label
             self._emit(
                 EventType.SURRENDER_TRIGGERED,
@@ -288,7 +306,7 @@ class StepOps(LoopFields):
 
     def _wait_tick(self) -> None:
         if self.machine.mode is StateMachineMode.DRIVE:
-            _tick(self._source)
+            tick_source(self._source)
         self._advance()
 
     def _advance(self) -> None:
@@ -296,6 +314,7 @@ class StepOps(LoopFields):
         self._phase_elapsed += step
         self._stable_for += step
         self._virtual += step
+        self._valid_watchdog.advance(step, valid=is_valid_state(self._last_state))
 
     def _timed_out(self, limit: float) -> bool:
         return self._phase_elapsed >= limit
@@ -329,10 +348,12 @@ class StepOps(LoopFields):
             self._advised += 1
         advise = live and advise_limit is not None and self._advised >= advise_limit
         limited = self._guard.check_run_limit(self._matches_done) is RunLimitStatus.LIMIT_REACHED
+        exhausted = self._dataset_exhausted() and not advise and not limited
         return {
             ADVISE_LIMIT: advise,
             LIMIT_REACHED: limited and not advise,
-            MATCHES_REMAINING: not advise and not limited,
+            DATASET_EXHAUSTED: exhausted,
+            MATCHES_REMAINING: not advise and not limited and not exhausted,
         }
 
     def _seed_for_next(self) -> int:
@@ -359,27 +380,3 @@ class StepOps(LoopFields):
             recoveries_count=self._match_recoveries,
         )
         return built.model_copy(update={"status": "COMPLETE", "match_end_reason": reason})
-
-
-def _surrender_executed(
-    intents: tuple[ActionIntent, ...], results: tuple[ActionResult, ...]
-) -> bool:
-    by_id = {item.intent_id: item for item in results}
-    return any(
-        intent.params.type is ActionType.SURRENDER
-        and (got := by_id.get(intent.intent_id)) is not None
-        and got.status == "EXECUTED"
-        for intent in intents
-    )
-
-
-def _tick(source: GameSource) -> None:
-    tick = getattr(source, "tick", None)
-    if callable(tick):
-        tick()
-
-
-def _pull_result(source: GameSource) -> MatchResult | None:
-    method = getattr(source, "match_result", None)
-    value = method() if callable(method) else None
-    return value if isinstance(value, MatchResult) else None

@@ -69,5 +69,7 @@ def test_benchmark_cli_on_mini_dataset(tmp_path: Path) -> None:
     assert report["nfr05_met"] is False
     assert report["dataset_kind"] == "synthetic"
     assert report["frames"] >= 20
-    assert "TODO(OQ-06)" in report["gap_plan"]
+    assert "NFR-05/B-03 gap" in report["gap_plan"]
+    assert "500" in report["gap_plan"]
+    assert "CoachingTFT" in report["gap_plan"]
     assert report["latency_ms_p95"] <= 250

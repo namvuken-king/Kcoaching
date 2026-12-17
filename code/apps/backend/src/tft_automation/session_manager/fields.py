@@ -12,6 +12,7 @@ from tft_automation.session_manager.notes import LiveFlags
 from tft_automation.session_manager.pipeline import DecisionPipeline
 from tft_automation.session_manager.recovery import RecoveryCoordinator
 from tft_automation.session_manager.state_machine import SessionStateMachine, Transition
+from tft_automation.session_manager.watchdog import NoValidStateWatchdog
 from tft_automation.shared.contracts.protocols import GameSource
 from tft_automation.shared.enums import (
     AdvisorFeature,
@@ -74,6 +75,7 @@ class LoopFields:
     _features: tuple[AdvisorFeature, ...]
     _request_seeds: tuple[int, ...] | None
     _milestones_emitted: set[str]
+    _valid_watchdog: NoValidStateWatchdog
 
     def _dispatch(self, event: SmEvent, guards: dict[str, bool]) -> Transition | None:
         raise NotImplementedError  # pragma: no cover

@@ -29,6 +29,7 @@ def evaluate_dataset(
     scores: list[dict[str, float]] = []
     weak_rates: list[float] = []
     latencies: list[float] = []
+    need = max(1, int(recognizer._config.recognition.confirm_frames))
     for record in records:
         image = dataset / f"{record.frame_id}.png"
         if not image.is_file():
@@ -42,7 +43,7 @@ def evaluate_dataset(
             height=height,
             data_ref=str(image),
         )
-        output = recognizer.recognize(frame, None, None)
+        output = _confirm(recognizer, frame, need)
         scores.append(compare_state(output.state, record.labeled_state))
         readings = output.state.readings
         weak_count = sum(item.weak for item in readings.values())
@@ -78,6 +79,23 @@ def load_baseline(path: Path) -> dict[str, Any]:
     if not isinstance(payload, dict):
         return {}
     return payload
+
+
+def _confirm(
+    recognizer: GameStateRecognizer,
+    frame: Frame,
+    need: int,
+) -> Any:
+    """Feed the same still ``need`` times so StateSmoother can publish strong values."""
+    from tft_automation.game_state_recognition.output import RecognitionOutput
+
+    prev = None
+    output: RecognitionOutput | None = None
+    for _ in range(need):
+        output = recognizer.recognize(frame, prev, None)
+        prev = output.state
+    assert output is not None
+    return output
 
 
 def _kind(path: Path) -> str:

@@ -14,5 +14,5 @@
   },
   "weak_rate": 0.0,
   "nfr05_met": false,
-  "note": "Synthetic mini set. NFR-05 is not met. TODO(OQ-06)."
+  "note": "Synthetic mini set (40 frames). NFR-05 unmet until ≥500 self-labeled real frames; see AUDIT Nợ P5 / evaluator gap_plan."
 }

@@ -13,7 +13,7 @@ Commit tham chiếu: P1 `0094a9b`; P2 `134b2f62`; P3 duyệt tip `300ab35` / n�
 | P2 | session + api + reporting repo | **Đã duyệt** (`134b2f62`) | Nợ P2 bên dưới (không sửa ngay) |
 | P3 | scenario + 3 decision thuần | **Đã duyệt** (`300ab35` / `2718484`) | Nợ P3 bên dưới |
 | P4 | action_controller + dashboard khung | **Đã duyệt** (`7eb8c0e`) | Nợ P4 §1e |
-| P5 | recognition + replay + clip_recorder | Có code, **đang đối chiếu** | F-22; dataset ≥500; NFR-05; xem §12 |
+| P5 | recognition + replay + clip_recorder | Có code, **chờ duyệt** (sửa có điều kiện) | Nợ P5 §12.5; dataset ≥500; NFR-05 |
 
 ## 1b. Nợ P1 (không sửa ngay)
 
@@ -64,9 +64,9 @@ Sau duyệt `7eb8c0e` (HIGH/MED conditional `fdaa9dd` đã làm ở §11.6):
 - **L-e:** E-02 đo một trận rút gọn ~6.3 s ảo (khớp chữ TESTING_PLAN “1 trận rút gọn”); **chưa** đo trận realtime đầy đủ (`sim.yaml` phase dài + surrender 3-5).
 - **L-f:** test log CANCELLED mới phủ đường stop sớm; các reason khác (conflict, permit, feature off, surrender, spectating) chưa có test riêng.
 
-## 1f. DEFER (P5+)
+## 1f. DEFER / Nợ P5 (sau sửa có điều kiện)
 
-- **P5:** F-22 watchdog `no_valid_state_seconds`; dataset ≥500; NFR-05 thật; I-10; I-14/I-15 replay; video replay; tick-stale observe (Nợ P2); I-04 session replay (Nợ P4 L-d).
+- Dataset ≥500; NFR-05 thật; OCR/templates (OQ-06); ONNX bước 2; clip_recorder OQ-17; video replay decode; `build_live_runtime` + G-17…G-19 (P6); P3 L3 directive.
 - **P6:** `/ws/advisor`, G-17…G-19 + S-23…S-25; không dựng module C trên live; `build_live_runtime`.
 - **P7:** ReportGenerator I-06; I-09 JSONL↔WS.
 
@@ -213,9 +213,9 @@ LOW + L-a…L-f → §1e Nợ P4.
 
 ---
 
-## 12. Đối chiếu P5 — docs only (không sửa code)
+## 12. Đối chiếu P5 — docs only (audit `3715a42`) + sửa có điều kiện
 
-Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recognition/replay/clip, §7, I-03/04/10/14/15, F-06/14/22, B-03/04), SAFETY D-5/D-6 + G-17…G-19. Tip code: `7eb8c0e`.
+Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recognition/replay/clip, §7, I-03/04/10/14/15, F-06/14/22, B-03/04), SAFETY D-5/D-6 + G-17…G-19. Tip audit docs: `3715a42`.
 
 ### 12.1 Checklist DoD / acceptance
 
@@ -226,7 +226,7 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 | LayoutProfile 1080p + anchors | **Một phần** | `layout.py` (TODO OQ-06 illustrative) | Không đo client thật |
 | `ScanScheduler` / ScanPlan theo phase | **Đạt** | `scan.py:18+`; dùng trong bootstrap replay | |
 | Readers (number/shop/board/…) | **Một phần** | `fields.py`, `assemble.py`; `test_readers.py` | Template hash synthetic, không icon/glyph thật |
-| `StateSmoother` N-frame; weak/null không promote | **Một phần** | `smoother.py:7-49`; docstring R-05 | Công bố giá trị mạnh **đầu tiên ngay** (`:34-37`) — lệch “N-frame confirm” thuần |
+| `StateSmoother` N-frame; weak/null không promote | **Đạt** (sau sửa) | `smoother.py`; `test_smoother.py` | Giá trị đầu cũng cần `confirm_frames`; `_hold` → `weak=True` |
 | `StageInference` | **Đạt** | `stage_infer.py` | |
 | `ModelContractChecker` | **Đạt** | `contract.py:15-25+` | |
 | `InferenceWorker` watchdog / CPU fallback | **Một phần** | `worker.py:18+` (TODO OQ-06); `test_recognition_edges.py:78` | Không model ⇒ unused; chưa chứng minh watchdog crash→restart đầy đủ |
@@ -239,31 +239,30 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 | Training bước 1 template+NCC | **Đạt** | `ncc.py`, `templates.py`, `match.py` (no-guess) | |
 | Training bước 2 ONNX classifier | **Chưa** | `worker.py:3` TODO OQ-06 | Chỉ khi cần — **ĐỀ XUẤT – CHỜ XÁC NHẬN** data thật |
 | Observe path / OBSERVE_RESYNC | **Đạt** | `state_machine.py:59-73`; `resync.py`; `test_observe_frames.py` | |
-| I-03 replay → GameState schema | **Đạt** | `test_i03_replay.py:21-46` | |
-| I-04 SUGGEST_ONLY, executor không gọi | **Một phần** | P4 `test_i04_…` + barrier | Nợ P4 L-d: chưa session replay thật |
-| I-10 drive vs observe cùng chuỗi | **Chưa** | (không thấy test I-10) | |
-| I-14 timeline sim + clip replay | **Một phần** | sim timeline (`test_rv02_events` / match); **thiếu** clip replay | |
-| I-15 spectating / started_mid_match (replay) | **Một phần** | flags SM `test_manager.py:136-158`; AC spectating | Chưa e2e replay |
+| I-03 replay → GameState khớp nhãn | **Đạt** | `test_i03_replay.py`; `test_i03_i10_i14_i15.py` | Ngưỡng `quality.accuracy.*` |
+| I-04 SUGGEST_ONLY, executor không gọi | **Đạt** | `test_p5_replay_session.py` I-04 session + P4 spies | |
+| I-10 drive vs observe | **Đạt** (mặt điều khiển) | `test_i03_i10_i14_i15.py` | Chuỗi phase đầy đủ vẫn Nợ nếu cần parity sâu |
+| I-14 timeline sim + clip replay | **Một phần** | sim OK; replay skip nếu không milestone | Nợ P5: labels giàu hơn |
+| I-15 spectating / started_mid_match (replay) | **Đạt** (spectating) | `test_i03_i10_i14_i15.py` | started_mid_match e2e vẫn mỏng |
 | F-06 augment unreadable → NOOP | **Đạt** | `test_augments.py:64`; `test_readers.py:330-331` | |
-| F-14 clip hỏng → skip + CLIP_UNREADABLE | **Đạt** | `adapter.py:156-164`; `test_replay.py:56-57` | Video = stub skip (`:129-131`) |
-| F-22 `NO_VALID_STATE` watchdog `no_valid_state_seconds` (S/R) | **Chưa** / **Một phần** | Config key `schema_recognition.py:56`; raise khi thiếu recognizer `vision.py:50-56` | **Không** thấy timer/watchdog theo `no_valid_state_seconds` → RECOVERING |
-| Video replay | **Chưa** | `adapter.py:129-131` `video_stub` | |
+| F-14 clip hỏng → skip + CLIP_UNREADABLE | **Đạt** | `adapter.py`; `test_replay.py` | Video = stub skip |
+| F-22 `NO_VALID_STATE` watchdog | **Đạt** (S/R) | `watchdog.py`; `loop.py`/`steps.py`; `test_p5_replay_session.py` | Live ẩn gợi ý = P6 |
+| Session replay hết dataset | **Đạt** | `dataset_exhausted` → `COMPLETED`/`CLIP_END` | frames mini: matches=0 nếu phase chưa confirm |
+| Video replay | **Chưa** — **ĐỀ XUẤT – CHỜ XÁC NHẬN** | `adapter.py` `video_stub` | Ngoài phạm vi P5 |
 | OCR engine đọc chữ | **Chưa** | HISTORY + config `ocr_engine` giữ nhưng chưa đọc | |
 | `meta_sync` aggregator trước P6 (D-6) | **Chưa** (đúng freeze) | ROADMAP; không package code | Ngoài P5 feature freeze |
 | Test “không đoán” (R-05 margins) | **Đạt** | `match.py`; smoother weak/null | |
 
-### 12.2 Nợ hẹn xử lý ở P5
+### 12.2 Nợ hẹn xử lý ở P5 (trước sửa có điều kiện) → xem §12.5
 
-| Nợ | Trạng thái trên code hiện tại |
+| Nợ | Sau sửa có điều kiện |
 |---|---|
-| Tick-stale replay/live (Nợ P2) | SM `_check_stale` theo `GameState.tick` (`steps.py:245-263`) đã có trên drive; **chưa** chứng minh riêng observe/replay/live |
-| F-22 | Chỉ nhánh thiếu recognizer; **thiếu** watchdog thời gian → event/RECOVERING |
-| Nợ P3 L1 | Không chạm P5 trực tiếp (resource props) |
-| Nợ P3 L2 | V-20 test replay — **chạm P5/safety**; vẫn chưa có |
-| Nợ P3 L3 | directive→intent — có thể ảnh hưởng gợi ý replay SUGGEST_ONLY |
-| Nợ P3 L4 | nhãn `riot_approved` offline — log/CLI; chạm bootstrap replay/sim |
-| Nợ P4 L-d | I-04 session replay — **P5** |
-| Nợ P4 L-e | E-02 full realtime — không bắt buộc P5 |
+| Tick-stale replay (Nợ P2) | **Đạt** test `test_tick_stale_on_replay_observe` |
+| F-22 | **Đạt** watchdog + test |
+| Nợ P3 L2 V-20 replay | **Đạt** `test_v20_replay.py` |
+| Nợ P4 L-d I-04 session | **Đạt** |
+| Nợ P3 L1 / L3 / L4 | Không đụng (freeze) |
+| Nợ P4 L-e | Không bắt buộc P5 |
 
 ### 12.3 Ranh giới an toàn live/replay
 
@@ -274,26 +273,24 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 | G-17 / G-18 / G-19 | **Chưa** (đúng phase) | SAFETY: implement guard **P6** cùng live; S-23…S-25 |
 | Replay không execute / không SURRENDER execute | **Đạt** | `can_surrender=false` wiring; no execute |
 
-### 12.4 Lỗ hổng xếp hạng (đề xuất sửa — **không sửa code trong lượt này**)
+### 12.4 Lỗ hổng đã xử lý trong sửa có điều kiện
 
-**High**
+1. Session replay frames: skip signature **tăng tick** + re-feed smoother; labeled_state: `dataset_exhausted` → `COMPLETED`/`CLIP_END`.
+2. F-22 `NoValidStateWatchdog` trên observe/`_advance`.
+3–8. Stale-by-tick replay; I-04 session; I-03 vs labels; I-10/14/15; V-20 replay; smoother confirm đầu + hold weak.
 
-1. **Dataset ≥500 + NFR-05 chưa đạt** — chỉ 40 frame synthetic; `nfr05_met=false`. *Sửa:* gán nhãn CLI (OQ-06); giữ split; benchmark lại; cập nhật baseline có chủ đích.
-2. **F-22 watchdog thiếu** — không đếm `no_valid_state_seconds` → `NO_VALID_STATE` / RECOVERING trên S/R. *Sửa:* timer trên observe path + test (`test_observe_frames` / recovery).
+### 12.5 Nợ P5 (còn lại — không sửa thêm trong vòng này)
 
-**Medium**
-
-3. **I-10 / I-14 (replay) / I-15 e2e thiếu** — *Sửa:* thêm integration theo TESTING_PLAN.
-4. **Video replay stub** (`adapter.py:129-131`) — *Sửa:* decode frame hoặc ghi rõ out-of-scope + test skip có lý do.
-5. **Smoother first-strong immediate** (`smoother.py:34-37`) vs N-frame confirm thuần — *Sửa:* siết confirm hoặc cập nhật MODULE_SPEC.
-6. **I-04 chưa session replay** (Nợ P4 L-d) — *Sửa:* chạy `build_replay_runtime` session ngắn + spy.
-7. **Nợ P3 L2** thiếu safety test V-20 trên replay adapter.
-
-**Low**
-
-8. OCR chưa đọc chữ; template hash không phải icon thật (OQ-06).
-9. InferenceWorker unused khi không có ONNX — tài liệu rõ / test watchdog khi có model.
-10. `clip_recorder` vẫn **ĐỀ XUẤT – CHỜ XÁC NHẬN** (OQ-17) dù code đã có.
-11. Training bước 2 ONNX — **ĐỀ XUẤT – CHỜ XÁC NHẬN** tới khi có data thật + R-10.
+| Mục | Ghi chú |
+|---|---|
+| Dataset ≥500 frame thật | Chờ dữ liệu tự thu; mini = 40 synthetic |
+| OCR / templates thật (OQ-06) | Hash synthetic; OCR engine chưa đọc chữ |
+| ONNX bước 2 + InferenceWorker thật | Chờ model tự train; không CoachingTFT |
+| NFR-05/B-03 | `gap_plan` trong evaluator + baseline; kế hoạch thu/nhãn/metric/ngưỡng |
+| `clip_recorder` OQ-17 | **ĐỀ XUẤT – CHỜ XÁC NHẬN** |
+| Video replay decode | Ngoài P5; stub skip — **ĐỀ XUẤT – CHỜ XÁC NHẬN** |
+| `build_live_runtime` + G-17…G-19 | P6 |
+| P3 L3 directive→intent | Giữ Nợ |
+| I-14 milestones trên clip nghèo | Skip/Nợ tới khi labels giàu stage |
 
 Khi hoàn thành mỗi phase, bổ sung gate vào `HISTORY.md`.

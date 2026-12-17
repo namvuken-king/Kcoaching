@@ -16,6 +16,7 @@ SURRENDER_ALLOWED = "surrender_allowed"
 RESULT_BUILT = "result_built"
 LIMIT_REACHED = "limit_reached"
 ADVISE_LIMIT = "advise_limit"
+DATASET_EXHAUSTED = "dataset_exhausted"
 NOT_FATAL = "not_fatal"
 ATTEMPTS_OK = "attempts_ok"
 ATTEMPTS_EXCEEDED = "attempts_exceeded"
@@ -83,6 +84,12 @@ RULES: tuple[TransitionRule, ...] = (
     TransitionRule(SmEvent.CAROUSEL_END, SessionState.PLANNING, None, (SessionState.CAROUSEL,)),
     TransitionRule(SmEvent.MATCH_ENDED, SessionState.GAME_OVER, MATCH_OVER, _IN_GAME),
     TransitionRule(
+        SmEvent.MATCH_ENDED,
+        SessionState.SESSION_END,
+        DATASET_EXHAUSTED,
+        (SessionState.QUEUEING, SessionState.LOADING),
+    ),
+    TransitionRule(
         SmEvent.SURRENDER_TRIGGERED, SessionState.GAME_OVER, SURRENDER_ALLOWED, _IN_GAME
     ),
     TransitionRule(
@@ -93,6 +100,12 @@ RULES: tuple[TransitionRule, ...] = (
     ),
     TransitionRule(
         SmEvent.RESULT_RECORDED, SessionState.SESSION_END, LIMIT_REACHED, (SessionState.RECORDING,)
+    ),
+    TransitionRule(
+        SmEvent.RESULT_RECORDED,
+        SessionState.SESSION_END,
+        DATASET_EXHAUSTED,
+        (SessionState.RECORDING,),
     ),
     TransitionRule(
         SmEvent.RESULT_RECORDED, SessionState.QUEUEING, MATCHES_REMAINING, (SessionState.RECORDING,)

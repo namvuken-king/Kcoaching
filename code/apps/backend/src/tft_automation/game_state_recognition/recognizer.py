@@ -89,6 +89,7 @@ class GameStateRecognizer:
             enabled=recognition.scan.use_frame_signature and recognition.scan.thumbnail_cache
         )
         self._last: RecognitionOutput | None = None
+        self._last_raw: dict[str, RawRead] | None = None
         self._tick = 0
 
     def recognize(
@@ -102,13 +103,20 @@ class GameStateRecognizer:
             self._smoother.reset()
             self._cache.reset()
             self._last = None
+            self._last_raw = None
         pixels = load_frame_pixels(frame)
         names = self._names(plan)
         if pixels is None:
             return self._finish(frame, _blank(names), prev, started, skipped=False)
         signature = frame_signature(pixels)
-        if prev is not None and self._last is not None and self._cache.seen(signature):
-            return self._skipped(started)
+        if (
+            prev is not None
+            and self._last is not None
+            and self._last_raw is not None
+            and self._cache.seen(signature)
+        ):
+            # Skip NCC/ONNX but still feed smoother so confirm_frames can settle.
+            return self._finish(frame, self._last_raw, prev, started, skipped=True)
         self.worker.infer({"frame_id": frame.frame_id})
         raw = read_regions(
             pixels,
@@ -120,6 +128,7 @@ class GameStateRecognizer:
             min_margin=self._config.recognition.min_margin,
         )
         self._cache.remember(signature)
+        self._last_raw = raw
         return self._finish(frame, raw, prev, started, skipped=False)
 
     def _finish(
@@ -169,14 +178,11 @@ class GameStateRecognizer:
             warnings=tuple(warnings),
         )
         self._last = output
-        return output
-
-    def _skipped(self, started: float) -> RecognitionOutput:
-        assert self._last is not None
-        elapsed = (time.perf_counter() - started) * 1000
-        stats = self._last.stats.model_copy(update={"latency_ms": elapsed, "skipped": True})
-        output = self._last.model_copy(update={"stats": stats})
-        self._last = output
+        if skipped:
+            self._emit(
+                EventType.RECOGNITION_RESULT,
+                {"skipped": True, "tick": state.tick, "frame_id": frame.frame_id},
+            )
         return output
 
     def _names(self, plan: ScanPlan | None) -> tuple[str, ...]:

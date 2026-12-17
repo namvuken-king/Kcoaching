@@ -179,4 +179,13 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Nợ P4 bổ sung L-a…L-f → `AUDIT_P1_P5.md` §1e (không sửa code). Sắp lại §1e Nợ P4 / §1f DEFER.
 - Đối chiếu P5 (không sửa code): ROADMAP §P5 / MODULE_SPEC / TESTING_PLAN / SAFETY → `AUDIT_P1_P5.md` §12. Kết luận chính: dataset ≥500 + NFR-05 **Chưa**; F-22 watchdog **Chưa**; I-10/I-14/I-15 **Một phần/Chưa**; G-17…G-19 đúng defer P6.
 
+## 2026-12-17 – P5 DUYỆT CÓ ĐIỀU KIỆN (audit `3715a42`) — HIGH/MED
+
+- **Replay session:** skip signature vẫn tăng tick + re-feed smoother; hết dataset → `COMPLETED` + `MatchEndReason.CLIP_END` (không ERROR/RECOVERY_EXHAUSTED).
+- **F-22:** `NoValidStateWatchdog` trên observe/`_advance` (`recognition.no_valid_state_seconds`).
+- **Smoother:** giá trị đầu cần `confirm_frames`; `_hold` đánh `weak=True`.
+- **Tests:** session cả hai playback; tick-stale replay; I-03/I-04/I-10/I-15; V-20 replay; I-14 skip nếu thiếu milestone (Nợ P5).
+- **Docs:** AUDIT §12.5 Nợ P5; NFR-05 gap_plan thật; video replay OOS **ĐỀ XUẤT – CHỜ XÁC NHẬN**.
+- Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **532** (23 deselected: e2e/benchmark/soak/integration); full (unit|safety|integration|e2e|benchmark) **553** / 2 skipped (I-14 milestones Nợ P5; +1); cov **92.99%**.
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

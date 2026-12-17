@@ -45,6 +45,8 @@ class FaultOps(LoopFields):
                 if key in error.context:
                     payload[key] = error.context[key]
             self._emit(EventType.ERROR_RAISED, payload, level=Level.ERROR)
+            if error.code is ErrorCode.NO_VALID_STATE:
+                self._emit(EventType.NO_VALID_STATE, payload, level=Level.WARN)
             if kind is ErrorClass.FATAL:
                 self._end_reason = SessionEndReason.ERROR
                 self._dispatch(SmEvent.ERROR_RAISED, {FATAL: True, NOT_FATAL: False})

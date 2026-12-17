@@ -171,8 +171,10 @@ interface RecognitionStats {
 type SessionEndReason = "COMPLETED" | "LIMIT_REACHED" | "ADVISE_LIMIT" | "STOPPED" | "ERROR";   // RV-03 + v2.1: lý do kết thúc PHIÊN
 // LIMIT_REACHED: S/R đủ max_matches_per_session.
 // ADVISE_LIMIT: L đủ live.max_matches_advised (sau khi ghi MatchResult trận thứ N → SESSION_END ngay; không còn trạng thái "tắt gợi ý nhưng vẫn quan sát" – v2.1 / quyết định 2026-12-15).
-// COMPLETED: replay hết clip, hoặc người dùng kết thúc phiên live (khi không có advise_limit / chưa đạt).
+// COMPLETED: replay hết clip (guard dataset_exhausted sau RESULT_RECORDED, hoặc MATCH_ENDED từ QUEUEING/LOADING), hoặc người dùng kết thúc phiên live (khi không có advise_limit / chưa đạt).
+// CLIP_END (MatchEndReason): ReplayAdapter đánh dấu dataset_exhausted và đẩy MATCH_ENDED khi hết frame đọc được.
 // STOPPED: STOP khẩn cấp. ERROR: FATAL hoặc recovery cạn.
+// Video replay decode: ngoài phạm vi P5 (stub skip video_stub) — ĐỀ XUẤT – CHỜ XÁC NHẬN.
 interface SessionRecord {
   schema_version: 2;
   session_id: string; environment: "dev"|"test"|"sim"|"live-advisor"; adapter_type: Mode;

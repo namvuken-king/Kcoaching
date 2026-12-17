@@ -65,6 +65,18 @@ def frame(path: Path, image: object) -> Frame:
     )
 
 
+def confirm(recognizer: GameStateRecognizer, painted: Frame) -> object:
+    """Recognize one still ``confirm_frames`` times (GAMEPLAY §3)."""
+    need = max(1, int(recognizer._config.recognition.confirm_frames))
+    prev = None
+    output = None
+    for _ in range(need):
+        output = recognizer.recognize(painted, prev, None)
+        prev = output.state
+    assert output is not None
+    return output
+
+
 def values() -> dict[str, str | None]:
     return {
         "gold": "30",

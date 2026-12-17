@@ -70,6 +70,12 @@ class ReplayAdapter:
         self._opened = False
         self._last: FrameObservation | StateObservation | None = None
         self._tick = 0
+        self._exhausted = False
+
+    @property
+    def dataset_exhausted(self) -> bool:
+        """True after the last readable frame was consumed (CLIP_END path)."""
+        return self._exhausted
 
     def open(self, ctx: AdapterContext) -> None:
         dataset = _resolve(self._root, self._config.replay.dataset_dir)
@@ -85,6 +91,7 @@ class ReplayAdapter:
             raise _missing(dataset)
         self._cursor = 0
         self._tick = 0
+        self._exhausted = False
         self._session_id = ctx.session_id
         self._opened = True
         self._last = None
@@ -109,7 +116,7 @@ class ReplayAdapter:
                 continue
             self._last = observed
             return observed
-        self._life.push("MATCH_ENDED")
+        self._mark_exhausted()
         if self._last is not None:
             return self._last
         raise TftError(
@@ -124,6 +131,23 @@ class ReplayAdapter:
 
     def close(self) -> None:
         self._opened = False
+
+    def _mark_exhausted(self) -> None:
+        if self._exhausted:
+            return
+        self._exhausted = True
+        self._life.push("MATCH_ENDED")
+        if self._logger is None:
+            return
+        self._logger.emit(
+            EventType.MATCH_ENDED,
+            {
+                "reason": "dataset_exhausted",
+                "frames": self._tick,
+                "match_end_reason": "CLIP_END",
+            },
+            level=Level.INFO,
+        )
 
     def _one(self, path: Path) -> FrameObservation | StateObservation | None:
         if path.suffix.lower() in _VIDEO:

@@ -127,13 +127,15 @@ def _plan(met: bool, frame_count: int, kind: str) -> str:
     if met:
         return "NFR-05 met on a real held-out set of at least 500 self-labeled frames."
     return (
-        f"NFR-05 is not met ({kind}, {frame_count} frames). "
-        "TODO(OQ-06): label at least 500 real frames with the label CLI; "
-        "TODO(OQ-17): record them locally via clip_recorder "
-        "(clip_recorder.enabled and privacy.store_frames). "
-        "Keep a held-out test split, then re-benchmark. "
-        "A small classifier is only the second training step if template NCC stays short. "
-        "Do not use third-party models or meta data."
+        f"NFR-05/B-03 gap ({kind}, {frame_count} frames). "
+        "Plan: (1) capture ≥500 self-recorded frames via local clip_recorder "
+        "(opt-in; privacy.store_frames) across stages 1-5 and phases "
+        "PLANNING/AUGMENT_SELECT/COMBAT/CAROUSEL; (2) label with CLI label_frames "
+        "+ ≥10% cross-check; (3) split 70/30 train/test, never tune on test; "
+        "(4) metrics = quality.accuracy.* (stage/gold/shop/augment/board/item/phase) "
+        "+ weak_rate + latency p95; (5) gate vs benchmarks/baseline.json (max 1pp drop); "
+        "(6) step-2 ONNX only if template NCC stays below thresholds — self-trained only, "
+        "never CoachingTFT models/data. See docs/AUDIT_P1_P5.md Nợ P5 / NFR-05."
     )
 
 
