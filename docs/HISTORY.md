@@ -77,7 +77,7 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 |---|---|
 | Push GitHub | Public repo; dulwich khi `git.exe` bị WDAC. P1 duyệt tại `0094a9b` |
 | `gh auth` / WDAC | `git.exe` / `lint-imports` native có thể bị WDAC; dùng dulwich + WSL/`ubuntu-latest` |
-| Phase tiếp theo | **P0, P1, P2 đã duyệt.** P3–P5 có code, đang duyệt lại. Feature freeze. |
+| Phase tiếp theo | **P0–P4 đã duyệt** (`7eb8c0e`). P5 có code, đang duyệt lại. Feature freeze. |
 
 ## 2026-12-16 – D-5 / đóng OQ-11 (docs only)
 
@@ -171,5 +171,12 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - **E-02** realtime ±10% (marker `benchmark`); **E-05** soak 100×3 (marker `soak`); params từ fixture.
 - Log mọi `CANCELLED`; non-`TftError` → `FAILED`. LOW → Nợ P4.
 - Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **526** (14 deselected: e2e/benchmark/soak); full (unit|safety|integration|e2e|benchmark) **539** / 1 skipped; cov **92.80%**. E-02 wall/virtual **+1.21%** (~6.4s); E-05 **32.6s** 100/100 LIMIT_REACHED.
+
+## 2026-12-17 – P4 đã duyệt + đối chiếu P5 (docs only)
+
+- **P4 đã duyệt** tại `7eb8c0e`. Linux độc lập: lint-imports 8/8; unit+safety 526; full ×2 539/1 skipped; soak pass; cov 92.8%; probe STOP/guard/CANCELLED/non-TftError đạt.
+- Remote: fast-forward **master** → `7eb8c0e`; xoá nhánh `main` lệch; từ giờ chỉ push `master`.
+- Nợ P4 bổ sung L-a…L-f → `AUDIT_P1_P5.md` §1e (không sửa code). Sắp lại §1e Nợ P4 / §1f DEFER.
+- Đối chiếu P5 (không sửa code): ROADMAP §P5 / MODULE_SPEC / TESTING_PLAN / SAFETY → `AUDIT_P1_P5.md` §12. Kết luận chính: dataset ≥500 + NFR-05 **Chưa**; F-22 watchdog **Chưa**; I-10/I-14/I-15 **Một phần/Chưa**; G-17…G-19 đúng defer P6.
 
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.
