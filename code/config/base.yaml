@@ -246,6 +246,7 @@ quality:
     augment_name: 0.95
     board_position: 0.95
     item: 0.90
+    phase: 0.98
     max_weak_rate: 0.10
 
 data_catalog:

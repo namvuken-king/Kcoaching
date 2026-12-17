@@ -81,6 +81,7 @@ class AccuracyConfig(ApiModel):
     augment_name: float = Field(ge=0, le=1)
     board_position: float = Field(ge=0, le=1)
     item: float = Field(ge=0, le=1)
+    phase: float = Field(ge=0, le=1)
     max_weak_rate: float = Field(ge=0, le=1)
 
 

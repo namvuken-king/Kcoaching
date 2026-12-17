@@ -49,7 +49,7 @@ def test_i03_recognition_matches_labels_within_threshold() -> None:
         )
         output = _confirm(recognizer, frame, need)
         scores = compare_state(output.state, record.labeled_state)
-        assert scores["phase"] >= float(targets.gold_hp_level)
+        assert scores["phase"] >= float(targets.phase)
         assert scores["gold_hp_level"] >= float(targets.gold_hp_level)
         assert scores["stage_round"] >= float(targets.stage_round)
 

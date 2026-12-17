@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 from types import MethodType
 
 import pytest
-from tests.support import CODE_ROOT, CONFIG_DIR, load
+from tests.support import CODE_ROOT, CONFIG_DIR
 from tests.unit.action_controller.conftest import BoomExecutor, game, intent, shop
 
 from tft_automation.advisor_output import RecordingAdvisorOutput
 from tft_automation.app_logging.sinks import InMemorySink
 from tft_automation.bootstrap.replay import bootstrap_replay, build_replay_runtime
-from tft_automation.data_catalog.loader import load_catalog
 from tft_automation.game_state_recognition.labels import read_labels
-from tft_automation.game_state_recognition.recognizer import GameStateRecognizer
-from tft_automation.shared.contracts.observation import Frame, StateObservation
+from tft_automation.shared.contracts.observation import StateObservation
 from tft_automation.shared.contracts.wiring import StartSessionRequest
 from tft_automation.shared.enums import (
     ActionType,
@@ -28,9 +27,8 @@ from tft_automation.shared.enums import (
 from tft_automation.shared.event_types import EventType
 from tft_automation.shared.models.actions import BuyChampionParams
 from tft_automation.shared.models.game_state import GameState
-from tft_automation.shared.raster import load_image
 
-# pytest-timeout (pyproject timeout=120) fails hangs instead of wedging on dataset.
+# pytest-timeout (pyproject timeout=120, method=signal on Linux) fails hangs.
 pytestmark = pytest.mark.integration
 
 _DATASET = CODE_ROOT / "datasets" / "replay" / "fixture_mini_frames"
@@ -86,6 +84,20 @@ def test_replay_session_completes_without_error(tmp_path: Path, playback: str) -
     loop_controller = runtime.manager._loop._controller  # type: ignore[attr-defined]
     loop_controller._executor = boom  # type: ignore[attr-defined]
 
+    observed: list[tuple[str, Phase]] = []
+    if playback == "frames":
+        recognizer = runtime.manager._loop._recognizer  # type: ignore[attr-defined]
+        assert recognizer is not None
+        real_recognize = recognizer.recognize
+
+        def _spy_recognize(frame: object, prev: object, plan: object) -> object:
+            output = real_recognize(frame, prev, plan)
+            frame_id = getattr(frame, "frame_id", "")
+            observed.append((str(frame_id), output.state.phase))
+            return output
+
+        recognizer.recognize = _spy_recognize  # type: ignore[method-assign]
+
     record = runtime.manager.start(StartSessionRequest())
     types = {event.type.value for event in sink.snapshot()}
     assert record.session_end_reason is SessionEndReason.COMPLETED
@@ -105,45 +117,49 @@ def test_replay_session_completes_without_error(tmp_path: Path, playback: str) -
     }
     assert visited & _PLAY, f"frames session never left loading path: {visited}"
     assert record.matches_done >= 1
-    _assert_frames_phase_accuracy(boot.loaded.config)
+    _assert_session_phase_rates(observed, boot.loaded.config)
 
 
-def _assert_frames_phase_accuracy(config: object) -> None:
-    """Per confirm_repeats group: settled phase must match the label (H1 / M1)."""
-    del config
-    loaded = load("test", overrides={"adapter.type": "replay"})
-    catalog = load_catalog(loaded.config.data_catalog, loaded.code_root)
-    recognizer = GameStateRecognizer(loaded.config, catalog, loaded.code_root, source=Mode.REPLAY)
-    labels = read_labels(_DATASET / "labels.jsonl")
-    repeats = max(1, int(loaded.config.recognition.confirm_frames))
-    threshold = float(loaded.config.quality.accuracy.gold_hp_level)
-    hits = 0
-    groups = 0
-    prev = None
-    index = 0
-    while index < len(labels):
-        group = labels[index : index + repeats]
-        output = None
-        for record in group:
-            image = _DATASET / f"{record.frame_id}.png"
-            with load_image(image) as handle:
-                width, height = handle.size
-            frame = Frame(
-                frame_id=record.frame_id,
-                ts="2026-01-01T00:00:00+00:00",
-                width=width,
-                height=height,
-                data_ref=str(image),
-            )
-            output = recognizer.recognize(frame, prev, None)
-            prev = output.state
-        assert output is not None
-        if output.state.phase.value == group[0].labeled_state.phase.value:
-            hits += 1
-        groups += 1
-        index += repeats
-    rate = hits / max(groups, 1)
-    assert rate >= threshold, f"settled phase match {rate:.3f} < {threshold} (H1 regression?)"
+def _assert_session_phase_rates(
+    observed: list[tuple[str, Phase]],
+    config: object,
+) -> None:
+    """Phase match from session recognizes; report all-frames + settled rates.
+
+    First frame of each confirm_frames group is often UNKNOWN/weak by design
+    (StateSmoother); settled = last frame of each group.
+    """
+    assert observed, "frames session produced no recognition samples"
+    rows = read_labels(_DATASET / "labels.jsonl")
+    labels = {row.frame_id: row.labeled_state.phase for row in rows}
+    index_of = {row.frame_id: index for index, row in enumerate(rows)}
+    repeats = max(1, int(config.recognition.confirm_frames))  # type: ignore[attr-defined]
+    threshold = float(config.quality.accuracy.phase)  # type: ignore[attr-defined]
+    samples = [(frame_id, phase) for frame_id, phase in observed if frame_id in labels]
+    assert samples, "no labeled frame_ids observed"
+    all_hits = 0
+    settled_hits = 0
+    settled_total = 0
+    for frame_id, predicted in samples:
+        truth = labels[frame_id]
+        if predicted is truth:
+            all_hits += 1
+        label_index = index_of[frame_id]
+        if (label_index % repeats) == (repeats - 1):
+            settled_total += 1
+            if predicted is truth:
+                settled_hits += 1
+    all_rate = all_hits / max(len(samples), 1)
+    settled_rate = settled_hits / max(settled_total, 1)
+    # Report both rates (all-frames is expected ~0.5 with confirm_frames=2).
+    print(
+        f"phase_match all_frames={all_rate:.4f} settled={settled_rate:.4f} "
+        f"threshold={threshold} n={len(samples)} settled_n={settled_total}"
+    )
+    assert settled_rate >= threshold, (
+        f"settled phase match {settled_rate:.3f} < {threshold} "
+        f"(all_frames={all_rate:.3f}; H1 regression?)"
+    )
 
 
 def test_i04_session_replay_suggests_without_executor(tmp_path: Path) -> None:
@@ -239,12 +255,13 @@ def test_f22_no_valid_state_watchdog(tmp_path: Path) -> None:
         sinks=[sink],
         **{
             "recognition.no_valid_state_seconds": 1,
-            "recovery.max_attempts": 1,
+            "recovery.max_attempts": 5,
             "recovery.backoff_ms": 0,
             "session.max_matches_per_session": 1,
         },
     )
     runtime = build_replay_runtime(boot, results_dir=tmp_path / "results", sleeper=None)
+    budget = float(boot.loaded.config.recognition.no_valid_state_seconds)
     unknown = GameState(
         source=Mode.REPLAY,
         session_id="s",
@@ -270,18 +287,51 @@ def test_f22_no_valid_state_watchdog(tmp_path: Path) -> None:
         return real_observe(plan)
 
     runtime.adapter.observe = _bad_in_game  # type: ignore[method-assign]
+
+    # Behaviour: consecutive NO_VALID_STATE fires must be ≥ budget apart (RED if reset removed).
+    loop = runtime.manager._loop
+    fire_virtual: list[float] = []
+    real_emit = loop._emit  # type: ignore[attr-defined]
+
+    def _spy_emit(
+        event_type: object,
+        payload: object = None,
+        **kwargs: object,
+    ) -> None:
+        body = payload if isinstance(payload, dict) else {}
+        is_novalid = event_type is EventType.NO_VALID_STATE or (
+            event_type is EventType.ERROR_RAISED
+            and body.get("error_code") == ErrorCode.NO_VALID_STATE.value
+        )
+        if is_novalid:
+            fire_virtual.append(float(loop._virtual))  # type: ignore[attr-defined]
+        real_emit(event_type, payload, **kwargs)  # type: ignore[misc]
+
+    loop._emit = _spy_emit  # type: ignore[method-assign]
+
     runtime.manager.start(StartSessionRequest())
     events = sink.snapshot()
     codes = {event.payload.get("error_code") for event in events}
     types = {event.type.value for event in events}
     assert ErrorCode.NO_VALID_STATE.value in codes
     assert EventType.NO_VALID_STATE.value in types or EventType.RECOVERY_STARTED.value in types
-    resets = [
-        event
-        for event in events
-        if event.type is EventType.NO_VALID_STATE and event.payload.get("watchdog_reset")
-    ]
-    assert resets, "NO_VALID_STATE must reset the watchdog cycle (P5 M2)"
+    fired = [event for event in events if event.type is EventType.NO_VALID_STATE]
+    assert fired, "expected NO_VALID_STATE events"
+    for event in fired:
+        seconds = float(event.payload.get("seconds") or 0)
+        assert seconds + 1e-9 >= budget, f"fire elapsed {seconds} < budget {budget}"
+    # ERROR_RAISED + NO_VALID_STATE both spy — keep unique virtual times only.
+    unique_fires = []
+    for moment in fire_virtual:
+        if not unique_fires or abs(moment - unique_fires[-1]) > 1e-9:
+            unique_fires.append(moment)
+    assert len(unique_fires) >= 2, f"need >=2 F-22 fires to prove reset spacing; got {unique_fires}"
+    for earlier, later in itertools.pairwise(unique_fires):
+        gap = later - earlier
+        assert gap + 1e-9 >= budget, (
+            f"NO_VALID_STATE gap {gap:.3f}s < budget {budget}s — "
+            "reset() after fire missing? (would re-fire every tick)"
+        )
 
     sink_ok = InMemorySink()
     boot_ok = _boot(

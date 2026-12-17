@@ -68,8 +68,10 @@ warn_required_dynamic_aliases = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Session replay must FAIL (not hang) if the dataset is never exhausted (P5 L8).
+# signal: Linux/CI aborts only the hung test. Windows cannot use signal — tests/conftest.py
+# falls back to thread, or pass --timeout-method=thread locally (see README).
 timeout = 120
-timeout_method = "thread"
+timeout_method = "signal"
 markers = [
     "unit: unit tests",
     "integration: integration tests",

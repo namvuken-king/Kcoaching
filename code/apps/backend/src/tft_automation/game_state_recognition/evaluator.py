@@ -118,7 +118,7 @@ def _target_map(targets: AccuracyConfig) -> dict[str, float]:
         "augment_name": targets.augment_name,
         "board_position": targets.board_position,
         "item": targets.item,
-        "phase": targets.gold_hp_level,
+        "phase": targets.phase,
         "max_weak_rate": targets.max_weak_rate,
     }
 

@@ -48,7 +48,7 @@ def test_i03_replay_frame_matches_schema() -> None:
     assert parsed.source is Mode.REPLAY
     scores = compare_state(output.state, record.labeled_state)
     targets = loaded.config.quality.accuracy
-    assert scores["phase"] >= float(targets.gold_hp_level)
+    assert scores["phase"] >= float(targets.phase)
     assert scores["gold_hp_level"] >= float(targets.gold_hp_level)
 
 

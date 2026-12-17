@@ -199,4 +199,13 @@ Nhật ký ngắn các mốc tài liệu, quyết định và triển khai. Chi 
 - Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **542** (24 deselected: e2e/benchmark/soak/integration); integration **15** / 1 skipped (I-14); full (unit|safety|integration|e2e|benchmark) **564** / 2 skipped; cov **93.08%**.
 - Session probe: frames COMPLETED matches=1 recovery=0 ~2.6s phase_match=1.0; labeled_state COMPLETED matches=1 recovery=0 ~0.8s.
 
+## 2026-12-17 – P5 CHƯA DUYỆT → vòng ngắn cuối (sau `db8b82f`)
+
+- Test/docs/config only (không đổi runtime ngoài `quality.accuracy.phase`).
+- F-22: assert khoảng cách ≥ budget giữa các lần NO_VALID_STATE (ĐỎ nếu bỏ reset).
+- phase_match: đo từ session observe; all-frames + settled; assert settled ≥ `quality.accuracy.phase`.
+- `pytest-timeout` → `signal` (Windows fallback thread); AUDIT/CONFIG/DATA_FLOW.
+- Gate local: ruff/format/mypy PASS; lint-imports **8/8**; unit+safety **542** (24 deselected); integration **15**/1 skipped (I-14); full **564**/2 skipped; cov **93.10%**.
+- Session frames phase_match: all_frames≈0.51, settled=1.0 (ngưỡng `quality.accuracy.phase`).
+
 Khi hoàn thành mỗi phase, bổ sung một mục ngày + gate (test/coverage) vào tệp này.

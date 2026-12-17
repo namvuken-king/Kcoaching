@@ -110,7 +110,7 @@ recognition:                          # replay + live_advisor
   confirm_frames_core: 2              # thẻ lõi/augment
   max_low_conf_frames: 10
   allow_derived_stage: true           # R-06: suy stage từ cấp khi không đọc được (gắn derived_fields)
-  no_valid_state_seconds: 10          # R-11: watchdog
+  no_valid_state_seconds: 10          # R-11 / F-22: watchdog; chỉ đếm khi session in-game (không QUEUEING/LOADING — dùng timeouts.queue_seconds / load_seconds)
   scan:                               # R-04: cadence theo phase, không fps cố định (ĐỀ XUẤT – hiệu chỉnh bằng benchmark)
     core_cards_ms: 275                # chỉ trong round chọn lõi (theo round_schedule)
     item_tray_ms: 500
@@ -260,6 +260,7 @@ quality:                              # RV-06: chỉ tiêu số của NFR là M�
     augment_name: 0.95
     board_position: 0.95
     item: 0.90
+    phase: 0.98                       # TESTING_PLAN §7 phase accuracy ≥ 98%
     max_weak_rate: 0.10               # R-05: ĐỀ XUẤT
 
 data_catalog:
@@ -430,7 +431,8 @@ simulator: { fault_injection: { enabled: false } }
 | `recognition.min_margin` | float | 0.15 | 0..1 (R-05; ĐỀ XUẤT) |
 | `recognition.confirm_frames_core` | int | 2 | ≥ 1 |
 | `recognition.allow_derived_stage` | bool | true | R-06 |
-| `recognition.no_valid_state_seconds` | int | 10 | > 0 (R-11) |
+| `recognition.no_valid_state_seconds` | int | 10 | > 0 (R-11 / F-22); không áp dụng ở QUEUEING/LOADING |
+| `quality.accuracy.phase` | float | 0.98 | 0..1; ngưỡng phase (TESTING_PLAN §7) |
 | `recognition.scan.core_cards_ms` / `item_tray_ms` / `confirm_ms` / `relax_ms` | int | 275 / 500 / 100 / 1000 | V-23 (R-04; ĐỀ XUẤT) |
 | `recognition.scan.use_frame_signature` / `thumbnail_cache` | bool | true | R-04 |
 | `recognition.perf.auto_low_profile` / `auto_low_median_ms` / `auto_low_samples` / `idle_release_seconds` | bool/int | true / 300 / 8 / 30 | R-04, R-11 |

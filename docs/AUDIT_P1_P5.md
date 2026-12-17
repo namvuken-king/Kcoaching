@@ -247,7 +247,7 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 | F-06 augment unreadable → NOOP | **Đạt** | `test_augments.py:64`; `test_readers.py:330-331` | |
 | F-14 clip hỏng → skip + CLIP_UNREADABLE | **Đạt** | `adapter.py`; `test_replay.py` | Video = stub skip |
 | F-22 `NO_VALID_STATE` watchdog | **Đạt** (S/R) | `watchdog.py` reset sau fire; không đếm QUEUEING/LOADING; `test_watchdog.py`; `test_p5_replay_session.py` | Live ẩn gợi ý = P6 |
-| Session replay hết dataset | **Đạt** | `dataset_exhausted` → `COMPLETED`/`CLIP_END` | **Nguyên nhân frames=0 trận trước đây = H1** (skip trả `_last_raw` của frame khác → kẹt LOADING), không phải “mỗi frame đổi phase”. Sau sửa: per-sig raw cache + fixture `confirm_repeats` |
+| Session replay hết dataset | **Đạt** | `dataset_exhausted` → `COMPLETED`/`CLIP_END` | **Nguyên nhân frames=0 trận trước đây = H1** (skip trả `_last_raw` của frame *không liền trước* → kẹt LOADING), không phải “mỗi frame đổi phase”. Sau sửa: **chỉ skip khi chữ ký trùng frame liền trước** + fixture `confirm_repeats` |
 | Video replay | **Chưa** — **ĐỀ XUẤT – CHỜ XÁC NHẬN** | `adapter.py` `video_stub` | Ngoài phạm vi P5 |
 | OCR engine đọc chữ | **Chưa** | HISTORY + config `ocr_engine` giữ nhưng chưa đọc | |
 | `meta_sync` aggregator trước P6 (D-6) | **Chưa** (đúng freeze) | ROADMAP; không package code | Ngoài P5 feature freeze |
@@ -288,6 +288,14 @@ Nguồn: ROADMAP §P5, MODULE_SPEC §3 / §11.5 / §11.11, TESTING_PLAN (recogni
 5. **M4:** CI job `integration` (`-m integration`, không e2e/benchmark/soak).
 6. **L6–L8:** unit `compare_state`; skip tăng tick; `pytest-timeout` trong pyproject (`timeout=120`).
 7. **L9:** AUDIT:250 nguyên nhân frames=0 = H1 (không “mỗi frame đổi phase”).
+
+### 12.4c Vòng sửa ngắn cuối (sau `db8b82f`) — test/docs/config only
+
+1. F-22 test: khoảng cách ≥ `no_valid_state_seconds` giữa các lần bắn (ĐỎ nếu bỏ `reset()`).
+2. phase_match đo trên observe session; báo cáo all-frames + settled; assert settled ≥ `quality.accuracy.phase`.
+3. Thêm `quality.accuracy.phase: 0.98` (schema/base/CONFIGURATION).
+4. `pytest-timeout` `timeout_method=signal` (Linux/CI); Windows fallback thread.
+5. AUDIT:250 / CONFIG / DATA_FLOW: adjacent-only skip; F-22 không đếm QUEUEING/LOADING.
 
 ### 12.5 Nợ P5 (còn lại — không sửa thêm trong vòng này)
 

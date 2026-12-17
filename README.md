@@ -35,6 +35,8 @@ lint-imports
 python -m pytest -m "unit or safety"
 ```
 
+`pytest-timeout` defaults to `timeout_method = signal` (Linux/CI) so a hung test fails without killing the whole process. On Windows, `signal` is unsupported — `tests/conftest.py` switches to `thread`, or pass `--timeout-method=thread` explicitly.
+
 Optional DoD soak/benchmark (not in the unit+safety job; params in `tests/fixtures/p4_e0*.yaml`):
 
 ```bash
